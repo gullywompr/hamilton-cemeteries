@@ -186,6 +186,15 @@ export class Drawer {
       const a = e.target.closest('[data-person]'); if (a) { e.preventDefault(); this.open(a.dataset.person); return; }
       const g = e.target.closest('[data-goto]'); if (g) { this.tl.setDate(Number(g.dataset.goto), true); return; }
       const c = e.target.closest('[data-copy-link]'); if (c) this.copyLink(c);
+      // A link to another page closes the card first, then navigates.
+      const v = e.target.closest('[data-view-link]');
+      if (v) {
+        e.preventDefault();
+        const href = v.getAttribute('href');
+        this.close();
+        if (location.hash === href) window.dispatchEvent(new HashChangeEvent('hashchange'));
+        else location.hash = href;
+      }
     });
   }
   // The card's own address. On a phone the share sheet; elsewhere the
@@ -221,7 +230,8 @@ export class Drawer {
 
   render(p, day) {
     const D = this.D, { b, d } = bounds(p);
-    const fam = familyOf(p, D.byId);
+    const gen = D.genFamByPerson.get(p.id);
+    const fam = familyOf(p, D.byId, gen);
     const disputes = (D.disputedByPerson.get(p.id) || []).filter(r => r.status.startsWith('DISPUTED'));
     const famEvents = (D.famEventsByPerson.get(p.id) || []).slice().sort((x, y) => (interval(x.date, x.precision)?.lo ?? 0) - (interval(y.date, y.precision)?.lo ?? 0));
     const marriages = D.marriageByPerson.get(p.id) || [];
@@ -251,10 +261,11 @@ export class Drawer {
     const disputedBox = disputes.length ? `<div class="disputed-box"><span class="tag tag-disputed">date disputed</span> Two sources disagree and nothing breaks the tie. The project's standing policy is to record both readings and pick neither; the timeline treats the span as a range.
       ${disputes.map(r => `<div class="rd"><div><span>${esc(r.source_modern)}</span>${esc(r.reading_modern)}</div><div><span>${esc(r.source_dar)}</span>${esc(r.reading_dar)}</div></div><div class="footing">${esc(r.note)}</div>`).join('')}</div>` : '';
 
-    const famRows = (list, rel) => list.map(({ person, conf, basis, src }) => `<div class="fam-row"><span class="rel">${rel}</span><span><a class="who" href="#/person/${person.id}" data-person="${person.id}">${esc(person.name)}</a> <span class="muted">${esc(shortSpan(person))}</span>${conf ? `<span class="conf" title="confidence of the link">${esc(conf)}</span>` : ''}<span class="basis">${esc(basis || 'resolved link')}${src ? `, from ${src === 'dar_text' ? 'the 1948 stone reading' : 'the relationship field'}` : ''}</span></span></div>`).join('');
+    const famRows = (list, rel) => list.map(({ person, conf, basis, src }) => `<div class="fam-row"><span class="rel">${rel}</span><span><a class="who" href="#/person/${person.id}" data-person="${person.id}">${esc(person.name)}</a> <span class="muted">${esc(shortSpan(person))}</span>${conf ? `<span class="conf" title="confidence of the link">${esc(conf)}</span>` : ''}<span class="basis">${esc(basis || 'resolved link')}${src === 'census' ? '. The census gives each person’s relation to the head of the household, not to every adult in it.' : src ? `, from ${src === 'dar_text' ? 'the 1948 stone reading' : 'the relationship field'}` : ''}</span></span></div>`).join('');
     const famSection = fam.any
       ? `${famRows(fam.spouses, fam.spouses.length > 1 ? 'spouse' : 'spouse')}${famRows(fam.parents, 'parent')}${famRows(fam.children, 'child')}`
-      : `<p class="silence">No relationship is stated on the stone or in the register. That is silence in the sources, not evidence that this person had no family.</p>`;
+      : `<p class="silence">No relationship is stated on the stone, in the register or in a census household. That is silence in the sources, not evidence that this person had no family.</p>`;
+    const genLink = gen ? `<p class="small"><a href="#/families?at=${gen.key}" data-view-link>The ${esc(gen.surname)} family across ${gen.ng} generations, ${gen.n} people</a> on the Families page${gen.links.some(l => l.src === 'probable') || gen.spouses.some(x => x.src === 'probable') ? ', joined in part by a guess from a shared plot and surname, which the page marks' : ''}.</p>` : '';
 
     const lifeEvents = famEvents.map(e => `<li><span class="d">${fmtDate(e.date, e.precision)}</span><span>${esc(eventWords(e))} <a href="#/person/${e.about_person_id}" data-person="${e.about_person_id}">${esc(e.about_person_name)}</a>${e.note && !/^birth of|^death of/.test(e.note) ? ` <span class="muted">${esc(e.note)}</span>` : ''}</span></li>`).join('');
     const marriageText = marriages.map(m => `<li><span class="d">${m.not_before}${m.not_after ? `–${m.not_after}` : ' or later'}</span><span>remarried, to <a href="#/person/${m.remarried_to_id}" data-person="${m.remarried_to_id}">${esc(m.remarried_to)}</a>: ${m.not_after ? 'a bounded window' : 'a lower bound only'}. <span class="muted">${esc(m.basis)}</span></span></li>`).join('');
@@ -298,7 +309,7 @@ export class Drawer {
       ${p.stone ? `<div class="sec"><h3>The stone, as read in 1948</h3><div class="stone">${esc(p.stone)}</div><div class="stone-note">Verbatim from the DAR Genealogical Records Committee survey of standing stones, 1948. The survey typed names, dates, ages and relationships; any verse or other wording on the stone is not in this record.</div>${p.stoneOpen ? `<div class="stone-note cut-before">${p.dy === null ? 'The survey found the death date open on this stone, and no source in this record gives a death.' : p.dy > 1950 ? `Cut before the death. The 1948–50 survey found this name on the stone with the death date still open; the death came in ${p.dy}.` : `The survey found the death date open on this stone, though the death is recorded in ${p.dy}: the date was not yet cut.`}</div>` : ''}</div>` : ''}
       ${p.vet || p.mil ? `<div class="sec"><h3>Military service, as the sources record it</h3><dl class="kv">${p.mil ? `<dt>On the stone</dt><dd>${esc(p.mil)} <span class="muted small">as inscribed, from the Balch cemetery transcription</span></dd>` : ''}${p.vet ? `<dt>Veteran flag</dt><dd>Marked as a veteran on Find a Grave's memorial listing. <span class="muted small">The listing does not say which war or branch.</span></dd>` : ''}</dl></div>` : ''}
       ${registerSec}
-      <div class="sec"><h3>Family, as the sources state it</h3>${famSection}</div>
+      <div class="sec"><h3>Family, as the sources state it</h3>${famSection}${genLink}</div>
       ${lifeEvents || marriageText ? `<div class="sec"><h3>Life events the links make datable</h3><ul class="life-events">${lifeEvents}${marriageText}</ul></div>` : ''}
       ${clustersSec}
       ${censusRows || census1870 || census1860 ? `<div class="sec"><h3>In the census</h3>${census1860}${census1870}${censusRows}</div>` : ''}

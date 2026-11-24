@@ -135,8 +135,14 @@ export function aliveCount(people, year) {
   return n;
 }
 
-/** family_of(person) — resolved spouse / parents / children only, with confidence and basis. */
-export function familyOf(p, byId) {
+/**
+ * family_of(person): resolved spouse / parents / children, with confidence
+ * and basis; then, from the person's family across generations (`gen`), any
+ * parent, child or spouse enumerated in one census household, or recorded
+ * by the owner from one (curation/family_links.csv). Guessed links (same
+ * plot and surname) never reach the card.
+ */
+export function familyOf(p, byId, gen) {
   const out = { spouses: [], parents: [], children: [] };
   for (const f of p.fam) {
     const other = byId.get(f.id);
@@ -145,6 +151,23 @@ export function familyOf(p, byId) {
     if (f.rel === 'spouse') out.spouses.push(entry);
     else if (f.rel === 'parent') out.parents.push(entry);
     else if (f.rel === 'child') out.children.push(entry);
+  }
+  if (gen) {
+    const seen = new Set([...out.spouses, ...out.parents, ...out.children].map(e => e.person.id));
+    const add = (list, id, basis) => {
+      const other = byId.get(id);
+      if (!other || seen.has(other.id)) return;
+      seen.add(other.id);
+      list.push({ person: other, conf: 'census household', basis, src: 'census' });
+    };
+    for (const l of gen.links) if (l.src === 'census') {
+      if (l.c === p.id) add(out.parents, l.p, l.basis);
+      else if (l.p === p.id) add(out.children, l.c, l.basis);
+    }
+    for (const s of gen.spouses || []) if (s.src === 'census') {
+      if (s.a === p.id) add(out.spouses, s.b, s.basis);
+      else if (s.b === p.id) add(out.spouses, s.a, s.basis);
+    }
   }
   out.any = out.spouses.length + out.parents.length + out.children.length > 0;
   return out;
