@@ -93,6 +93,7 @@ function generationsSection(G, total) {
     const parts = [
       k('record') ? `${k('record')} from stones and the register` : '',
       k('census') ? `${k('census')} from a census household` : '',
+      k('stone') ? `${k('stone')} from a shared headstone` : '',
       k('probable') ? `<b>${k('probable')} guessed from a shared plot and surname</b>` : '',
     ].filter(Boolean);
     const notes = f.members.flatMap(m => m.notes);
@@ -105,9 +106,9 @@ function generationsSection(G, total) {
   const jan = G.find(f => f.members.some(m => m.id === 'LV0567'));
   return `
     <h2 data-k="${G.length} families · ${n(people)} people">Families across generations</h2>
-    <p class="prose">${n(G.length)} families have two or more generations buried here, reaching ${n(people)} of the ${n(total)} people. Four kinds of tie join them: ${n(all('record'))} parent, child and spouse links resolved from the stones and the register; ${n(all('census'))} parents and children enumerated in one census household, 1880 to 1950, or in the 1860 census for the one family the owner has checked by hand; and <b>${n(all('probable'))} guesses</b>, where two people share a surname and a Lakeview plot and were born 18 to 45 years apart.</p>
+    <p class="prose">${n(G.length)} families have two or more generations buried here, reaching ${n(people)} of the ${n(total)} people. Four kinds of tie join them: ${n(all('record'))} parent, child and spouse links resolved from the stones and the register; ${n(all('census'))} parents and children enumerated in one census household, 1880 to 1950, or in the 1860 census for the one family the owner has checked by hand; ${n(all('stone'))} ${all('stone') === 1 ? 'couple' : 'couples'} the owner has confirmed from a shared headstone; and <b>${n(all('probable'))} guesses</b>, where two people share a surname and a Lakeview plot and were born 18 to 45 years apart.</p>
     <p class="prose">A guess is not a link. A plot at Lakeview is often shared by several families, and the same surname can mean a cousin, an in-law, or no relation. Families that rest in any part on a guess have a <span class="tag tag-disputed">dashed</span> edge, and the ${n(unconf)} people placed in a family only by a guess are tagged <span class="tag tag-disputed">unconfirmed</span>. A census tie also appears on each person's card, with its census; a guess never does. Families whose ties nothing records are not shown, and families who buried their dead elsewhere are in the next section.</p>
-    ${jan ? `<h3>The Janneys</h3><p class="prose small">Joseph R. Janney's father, Asa, lies at Harmony and Joseph at Lakeview, so the stones of neither ground connect them. The 1860 census does: Joseph was living, at 18, in his father's house. His wife is placed beside him by their shared plot and his surname; no marriage record has been found.</p><div class="cards">${card(jan)}</div>` : ''}
+    ${jan ? `<h3>The Janneys</h3><p class="prose small">Joseph R. Janney's father, Asa, lies at Harmony and Joseph at Lakeview, so the stones of neither ground connect them. The 1860 census does: Joseph was living, at 18, in his father's house. He and his wife Josephine share one headstone, which the owner has confirmed; no marriage record has been found.</p><div class="cards">${card(jan)}</div>` : ''}
     <h3>Joined by stated links only: ${stated.length}</h3>
     ${block(stated.filter(f => f !== jan))}
     <h3>Joined in part by a guess: ${partly.length}</h3>

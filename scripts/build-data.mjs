@@ -369,7 +369,8 @@ const lossesCem = csv('family_losses_cemetery.csv').map(r => {
 //     (data/census_<year>_matches.csv: Head or Wife, with a Son or Daughter),
 //     where both are people here and the birth years allow it.
 //   - a link the owner recorded in curation/family_links.csv, with its basis
-//     (19 Nov 2026: the Janneys, from the 1860 census pilot), and
+//     (19 Nov 2026: the Janneys, from the 1860 census pilot; 24 Nov 2026:
+//     Joseph and Josephine Janney, kind `stone`, from their shared headstone), and
 //   - a probable link, by the owner's decision of 19 Nov 2026, always shown
 //     as unconfirmed: same surname, same Lakeview plot, births 18 to 45 years
 //     apart, the younger born before the elder died. A Lakeview plot is
@@ -420,7 +421,7 @@ for (const r of famLinkRows) {
   decidedDay('family_links.csv', { ...r, person_id: r.a_id });
   const a = personById.get(canon(r.a_id)), b = personById.get(canon(r.b_id));
   if (!a || !b) throw new Error(`family_links.csv: unknown id in ${r.a_id}-${r.b_id}`);
-  if (!['census', 'probable'].includes(r.kind)) throw new Error(`family_links.csv: kind ${r.kind}`);
+  if (!['census', 'stone', 'probable'].includes(r.kind)) throw new Error(`family_links.csv: kind ${r.kind}`);
   const basisText = r.basis + (r.source ? ` ${r.source}` : '');
   if (r.relation === 'parent_of') { if (!addGen(a.id, b.id, r.kind, basisText)) throw new Error(`family_links.csv: ${r.a_id}>${r.b_id} already linked`); }
   else if (r.relation === 'spouse_of') genSpouses.push([a.id, b.id, r.kind, basisText]);
