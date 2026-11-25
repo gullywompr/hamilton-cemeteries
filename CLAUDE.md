@@ -266,6 +266,30 @@ withheld: the stone records their deaths.
 
 ---
 
+## Long searches and batch runs (24 Nov 2026, owner's decision)
+
+Any search or batch job expected to run more than about 10 minutes (record
+searches in the owner's browser above all) is built this way, every time:
+
+1. **Pilot first.** Run a small batch, measure the time per item, and read
+   what it found. If the pilot suggests the job will find nothing useful,
+   report that and ask before going on, even after the owner has said to run
+   it. Give estimates only from the measured rate, never a guess.
+2. **Save as it goes.** Each item's result is written to disk the moment it
+   finishes, and a restart resumes from what is saved. Nothing is held only in
+   page or process memory.
+3. **Stop rules in the script.** The run works in batches of about 10 and,
+   after each, checks itself and halts with a reason when it is finding
+   nothing useful, when items take far longer than the measured rate, or when
+   nothing has been saved for several minutes.
+4. **Watch it without being asked.** A watcher on the saved results (outside
+   the browser) wakes Claude after each batch and on any stop or stall, and
+   Claude reports to the owner unprompted. The owner should never need to ask
+   how far along it is.
+
+The reason: on 24 Nov 2026 a county-register search ran all day and found no
+Loudoun record. Its pilot had already shown that, and nothing stopped it.
+
 ## A note on tone
 
 The material includes slavery, a Confederate raid that burned the county,
