@@ -533,3 +533,14 @@ test('trustees: the page claims neither independence nor a meaning for Marker, a
   const ignored = readFileSync(new URL('../.gitignore', import.meta.url), 'utf8');
   assert.match(ignored, /^data\/trustees_list_parsed\.csv\r?$/m);
 });
+
+// The deploy runs this after the tests; on 15 Dec 2026 it failed there on a new
+// module with no imports, which nothing here had caught.
+test('deploy: the stamping step accepts every module, and stamps every import', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const { readdirSync } = await import('node:fs');
+  const root = new URL('../', import.meta.url);
+  execFileSync(process.execPath, ['scripts/stamp.mjs', 'test'], { cwd: root });
+  for (const f of readdirSync(new URL('_site/src/', root)).filter(f => f.endsWith('.js')))
+    assert.doesNotMatch(readFileSync(new URL(`_site/src/${f}`, root), 'utf8'), /^(?:import|export)\b.*from\s*['"]\.\/[\w-]+\.js['"]/m, f);
+});
