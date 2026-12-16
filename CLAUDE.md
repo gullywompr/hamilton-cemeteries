@@ -5,7 +5,7 @@
 A dataset and a build specification. There is no application code yet — that
 is what you are here to write.
 
-The data documents **2,736 records of 2,685 people buried in the three cemeteries of Hamilton,
+The data documents **2,736 records of 2,686 people buried in the three cemeteries of Hamilton,
 Virginia** — Lakeview, Harmony United Methodist, and Pleasant Valley — spanning
 **1754 to 2026**. It was assembled over several weeks from cemetery records,
 a 1948 DAR stone survey, the Loudoun County death register, seven US censuses
@@ -96,7 +96,7 @@ known to the day.
 
 **Honour `timeline_usable`.** On the 2,736 records: `yes` 2,574 · `no` 64 ·
 `death-only` 50 · `birth-only` 48. Counted as people (owner-confirmed
-duplicates once each, `APP_SPEC.md` §13): `yes` **2,523** of 2,685. Only those
+duplicates once each, `APP_SPEC.md` §13): `yes` **2,524** of 2,686. Only those
 can enter a living-population computation. The other 162 are still people and
 must remain findable.
 
@@ -120,13 +120,13 @@ at:** a documented individual, a measured aggregate, or an absence of record.
 These rest on different evidence and must not blur together.
 
 **County context is context.** `context_demography.csv` and the death register
-describe Loudoun County, not these 2,685 people. It is never a denominator and
+describe Loudoun County, not these 2,686 people. It is never a denominator and
 must not be used to compute or imply a count of missing individuals.
 
 **`confidence` is load-bearing** on the event overlay. See `APP_SPEC.md` §6.2.
 
 **Do not build features the data cannot feed** (§3.5). Family links reach only
-394 of the 2,685 people (399 of the 2,736 records) — a family view must degrade gracefully to "nothing recorded" for
+394 of the 2,686 people (399 of the 2,736 records) — a family view must degrade gracefully to "nothing recorded" for
 about 85% of people and must never imply that silence means no family.
 
 **Possibly living people (29 Oct 2026, owner's decision).** 14 people have no
@@ -162,7 +162,7 @@ were transcribed afterwards (4,925 person-rows), and `timeline_people.csv` now
 carries `census_<year>_occupation` / `_industry` / `_class` / `_match` for
 1880, 1900, 1910, 1920, 1930, 1940, 1950.
 
-- **374** of the 2,685 people match at least one census (374 of the 2,736
+- **374** of the 2,686 people match at least one census (374 of the 2,736
   records: no match was lost when duplicates were folded).
 - **212** have at least one recorded occupation.
 - 8 people appear in four or more censuses, which gives a real working life
@@ -171,7 +171,7 @@ carries `census_<year>_occupation` / `_industry` / `_class` / `_match` for
 So occupation is now a genuine per-person field — but it reaches 7.9% of
 people (7.8% of records). It can support a detail on a person, and it can support aggregate
 views of the town's work. It still cannot support a primary filter or facet
-over all 2,685 people, and the original reason for the rule stands: a filter over a
+over all 2,686 people, and the original reason for the rule stands: a filter over a
 7.8% field silently misrepresents the other 92%.
 
 **2. Acceptance test, event count (supersedes §9).** The spec expects 127 rows
@@ -225,7 +225,7 @@ disagreeing with any of these has a join or filter bug.
 | `context_events.csv` rows | 137 |
 | `context_events.csv` layers | national 41 · education 26 · regional 21 · medical 22 · economic 17 · local 10 |
 | `context_eras.csv` rows | 30 (documentation 9 · social 7 · education 3 · medical 3 · economic 2 · national 6) |
-| years lived, 1920–1949 gap | 13.0 (Lakeview n=461, Pleasant Valley n=39) |
+| years lived, 1920–1949 gap | 13.0 (Lakeview n=462, Pleasant Valley n=39) |
 | years lived, 1950–1999 gap | 8.0 (n=746, n=188) |
 | years lived, 2000–2026 | not established, p = 0.082 |
 | from the trustees' list only | 4 |
@@ -239,13 +239,15 @@ disagreeing with any of these has a join or filter bug.
 
 1927 is the peak. Both the rise and the fall are real.
 
-**Duplicate records (29 Oct 2026).** 51 records are the same person entered
+**Duplicate records (29 Oct 2026).** 50 records are the same person entered
 twice; the owner confirmed each pair in `curation/duplicates.csv`. The app
-counts people, so it shows **2,685 people**, and on people the curve reads
-1800 **11** · 1850 **327** · 1900 **1,232** · 1927 **1,429** (still the peak) ·
+counts people, so it shows **2,686 people**, and on people the curve reads
+1800 **11** · 1850 **327** · 1900 **1,233** · 1927 **1,430** (still the peak) ·
 1950 **1,258** · 2000 **415**. The record values above still hold for the CSV
 and are still tested. The rules and the full people-level values are
-`APP_SPEC.md` §13. Do not merge or delete rows in `data/` to fix a duplicate:
+`APP_SPEC.md` §13. Alice P. Milbourn and Alice Mary Donaldson were
+folded as one until 15 Dec 2026, when the owner split them: two stones in
+1948, two plots on the trustees' list. Do not merge or delete rows in `data/` to fix a duplicate:
 record the decision in `curation/duplicates.csv`.
 
 A date the owner corrects against a later record (30 Oct 2026) goes in
@@ -254,8 +256,8 @@ the person after the record-level population check, so
 `timeline_population.csv` still holds; the people curve moves with it. Three so
 far, all from death certificates: PV0142 Walter H. Levenberry, death 1952 to
 2 Mar 1962; PV0097 Fannie J. Harvey, death 1940 to 15 Jul 1940; HM0250 Bertha M
-Saesar, birth 1901 to 30 Jan 1900, which makes the 1900 people count **1,232**,
-not §13's 1,231. A certificate that is the same person as a record already here
+Saesar, birth 1901 to 30 Jan 1900, which makes the 1900 people count one more
+than it was. A certificate that is the same person as a record already here
 is linked in `curation/certificate_links.csv` (four so far): the person appears
 once, on the card, and the certificate leaves the list of the unrecorded.
 

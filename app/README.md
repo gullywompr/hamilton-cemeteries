@@ -1,6 +1,6 @@
 # The app
 
-A scrolling timeline over the 2,685 people buried in Hamilton, Virginia's three
+A scrolling timeline over the 2,686 people buried in Hamilton, Virginia's three
 cemeteries. Stop on a date and see who was alive on it.
 
 Live at https://gullywompr.github.io/hamilton-cemeteries/ . Every push to

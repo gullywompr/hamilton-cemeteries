@@ -697,7 +697,7 @@ child-burial practice on the two grounds cannot drive the result.
 
 | era | Lakeview | Pleasant Valley | gap | 95% interval | p |
 |---|---|---|---|---|---|
-| 1920–1949 | 69.0, n=461 | 56.0, n=39 | **13.0** | 3.0 to 22.0 | < 0.001 |
+| 1920–1949 | 69.0, n=462 | 56.0, n=39 | **13.0** | 2.5 to 23.0 | < 0.001 |
 | 1950–1999 | 76.0, n=746 | 68.0, n=188 | **8.0** | 2.0 to 9.5 | < 0.001 |
 | 2000–2026 | 79.0, n=336 | 75.0, n=74 | not established | −2.5 to 8.0 | 0.082 |
 
@@ -794,7 +794,9 @@ Added 29 Oct 2026. `timeline_people.csv` holds some people twice, usually once
 from the Balch Library database and once from Find a Grave, under a spelling
 variant or a maiden and a married name. The owner reviewed 62 candidate pairs
 and recorded the decisions in `curation/duplicates.csv`: 51 same person, 4
-different people, 7 not sure. `data/` is not edited.
+different people, 7 not sure. (On 15 Dec 2026 one pair was split, Donaldson
+and Milbourn, LV0327 and LV0663, making it 50 and 5; with §15 that
+supersedes the people column below.) `data/` is not edited.
 
 **The build counts people, not records.** Each confirmed group becomes one
 person: the record named in `keep` stands for them; the others are listed on
@@ -849,19 +851,21 @@ Added 15 Dec 2026. The Lakeview Cemetery trustees published their own burial
 list in October 2026 (a PDF, 2,000 rows as parsed). It is a third source of
 equal standing with the Balch database and Find a Grave. Four people were
 added from it, which supersedes the counts in §9 and §13: **2,736 records,
-2,685 people**; `timeline_usable` yes 2,574, no 64, death-only 50, birth-only
-48 on records and yes 2,523 on people; Lakeview 2,105 records, 2,069 people;
-living in 1950 1,270 records and 1,258 people; in 2000, 415 of each.
+2,686 people**; `timeline_usable` yes 2,574, no 64, death-only 50, birth-only
+48 on records and yes 2,524 on people; Lakeview 2,105 records, 2,070 people;
+living in 1950 1,270 records and 1,258 people; in 2000, 415 of each. With the
+Milbourn split (§13), people living in 1866 are 598, in 1900 1,233, in 1927
+1,430 (still the peak), and 744 have a 1948 stone reading.
 
 | the 2,000 rows | |
 |---|---|
-| a person already here | 1,981 |
+| a person already here | 1,982 |
 | added: Ganley, Sisk, Talton, Talton (LV2102–LV2105) | 4 |
 | not settled (`curation/trustees_unresolved.csv`) | 2 |
 | half of a long surname the PDF's layout split off | 5 |
-| someone already on the list, again | 8 |
+| someone already on the list, again | 7 |
 
-84 of the 2,065 Lakeview people from the other sources were not found on it.
+84 of the 2,066 Lakeview people from the other sources were not found on it.
 That is an upper bound: some are second records of a person who is.
 
 **A first pass reported 91 missing, 192 on our side only and 56 plot
@@ -878,7 +882,7 @@ family link (same surname, same plot) needs the two to share a plot on every
 reading: that, with two links the formatting gained, moves the guesses from
 860 to 844 and the families from 289 to 284.
 
-**Not independent.** The list has 1,976 of the 2,000 Lakeview people Find a
+**Not independent.** The list has 1,977 of the 2,001 Lakeview people Find a
 Grave covers and 5 of the 65 known only from Balch. The page must say so.
 
 **Marker.** Y or N, no legend. Shown as "Marker (unexplained)". 89 of the 112

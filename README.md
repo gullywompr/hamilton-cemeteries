@@ -4513,12 +4513,14 @@ stops if any row is unaccounted for.
 **The plot disputes are mostly old.** In 28 of the 36, Balch and Find a Grave
 already disagreed and this project had shown Balch's plot without saying so.
 In all 28 the trustees have Find a Grave's reading. That is not two votes to
-one, because the list and Find a Grave share material: it has 1,976 of the
-2,000 people Find a Grave covers and 5 of the 65 known only from Balch.
+one, because the list and Find a Grave share material: it has 1,977 of the
+2,001 people Find a Grave covers and 5 of the 65 known only from Balch.
 
-**A question for an owner decision.** `curation/duplicates.csv` folds Alice P.
-Milbourn (LV0663, N-33) into Alice Mary Donaldson (LV0327, N-38) on matching
-years. The trustees list both, in those two plots, and the 1948 survey read
-two stones. They may be two people. Nothing has been changed.
+**Two people, not one (owner's decision, 15 Dec 2026).** Alice P. Milbourn
+(LV0663, N-33) had been folded into Alice Mary Donaldson (LV0327, N-38) on
+matching years, 1866 to 1947. The 1948 survey read two stones and the trustees
+list both women, in those two plots. `curation/duplicates.csv` now says
+different people, so the app counts 2,686 people, 1,430 of them at the 1927
+peak. No median moved.
 
 `APP_SPEC.md` §15 has the counts and the steps to withdraw the list.

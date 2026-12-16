@@ -21,23 +21,23 @@ test('records: data/timeline_people.csv as it stands (CLAUDE.md acceptance value
 });
 
 test('people: owner-confirmed duplicates counted once (curation/duplicates.csv)', () => {
-  assert.equal(people.length, 2685);
+  assert.equal(people.length, 2686);
   const S = load('summary.json');
-  assert.deepEqual([S.folded, S.mergedPeople, S.maybePairs, S.unresolvedPairs, S.unresolvedRecords], [51, 50, 7, 10, 4]);
+  assert.deepEqual([S.folded, S.mergedPeople, S.maybePairs, S.unresolvedPairs, S.unresolvedRecords], [50, 50, 7, 10, 4]);
   assert.deepEqual(people.filter(p => p.unresolved === 'stone-gives-death').map(p => p.id).sort(), ['LV0082', 'LV0624', 'LV0823', 'LV0964']);
   { const p = people.find(x => x.id === 'LV0012'), q = people.find(x => x.id === 'LV1021');
     assert.ok(p.maybe.some(m => m.id === q.id && m.why === 'birth-is-death') && q.maybe.some(m => m.id === p.id && m.why === 'birth-is-death')); }
   assert.equal(people.length + S.folded, S.records.rows);
-  assert.equal(people.reduce((n, p) => n + p.aka.length, 0), 51);
-  assert.equal(count(p => p.use === 'yes'), 2523);
+  assert.equal(people.reduce((n, p) => n + p.aka.length, 0), 50);
+  assert.equal(count(p => p.use === 'yes'), 2524);
   assert.equal(count(p => p.use === 'no'), 64);
   assert.equal(count(p => p.use === 'death-only'), 50);
   assert.equal(count(p => p.use === 'birth-only'), 48);
-  assert.equal(count(p => p.cem === 'L'), 2069);
+  assert.equal(count(p => p.cem === 'L'), 2070);
   assert.equal(count(p => p.cem === 'H'), 254);
   assert.equal(count(p => p.cem === 'P'), 362);
   assert.equal(count(p => p.cod), 17);
-  assert.equal(count(p => p.stone || p.stoneHeld), 743);
+  assert.equal(count(p => p.stone || p.stoneHeld), 744);
   assert.equal(count(p => p.disp), 22);
   assert.equal(count(p => p.census.length), 374);
   assert.equal(count(p => p.census.some(c => c.occ)), 212);
@@ -48,6 +48,8 @@ test('people: owner-confirmed duplicates counted once (curation/duplicates.csv)'
   // the Trammell / Thompson couple: two pairs of records, one marriage
   const eliz = people.find(p => p.aka.some(a => a.id === 'PV0356') || p.id === 'PV0356');
   assert.equal(eliz.fam.filter(f => f.rel === 'spouse').length, 1);
+  // Milbourn and Donaldson: folded on 29 Oct 2026, split on 15 Dec by the owner
+  assert.ok(byId.get('LV0663') && byId.get('LV0327') && !byId.get('LV0327').aka.some(a => a.id === 'LV0663'));
   // "not sure" pairs stay two people and name each other
   const a = byId.get('LV0363'), b = byId.get('LV1150');
   assert.ok(a && b && a.maybe.some(m => m.id === 'LV1150') && b.maybe.some(m => m.id === 'LV0363'));
@@ -86,13 +88,13 @@ test('living population by year, on people, matches APP_SPEC §13 for all 273 ye
   // people, not records: the build checks the records against timeline_population.csv
   // 1900 was 1231 in APP_SPEC §13; HM0250's death certificate puts her birth in
   // 1900, not 1901 (curation/date_corrections.csv, owner's decision of 30 Oct 2026).
-  const expect = { 1800: 11, 1850: 327, 1866: 597, 1900: 1232, 1927: 1429, 1950: 1258, 2000: 415 };
+  const expect = { 1800: 11, 1850: 327, 1866: 598, 1900: 1233, 1927: 1430, 1950: 1258, 2000: 415 };
   for (const [y, n] of Object.entries(expect)) assert.equal(aliveCount(people, +y), n, `year ${y}`);
   const pop = load('population.json');
   assert.equal(pop.length, 273);
   for (const [y, n] of pop) assert.equal(aliveCount(people, y), n, `population file year ${y}`);
   const peak = pop.reduce((a, b) => (b[1] > a[1] ? b : a));
-  assert.deepEqual(peak, [1927, 1429]);
+  assert.deepEqual(peak, [1927, 1430]);
 });
 
 test('family integrity: the C-52 Taylor plot', () => {
@@ -295,7 +297,7 @@ test('longevity: era medians, n and gaps', () => {
   const L = load('longevity.json');
   const got = L.eras.map(e => [e.era, e.lakeview_median, e.lakeview_n, e.pv_median, e.pv_n, e.gap]);
   assert.deepEqual(got, [
-    ['1920-1949', 69.0, 461, 56.0, 39, 13.0],
+    ['1920-1949', 69.0, 462, 56.0, 39, 13.0],
     ['1950-1999', 76.0, 746, 68.0, 188, 8.0],
     ['2000-2026', 79.0, 336, 75.0, 74, 4.0],
   ]);
@@ -373,11 +375,11 @@ test('longevity: the 1920-1949 gap is shown to depend on year-only dates', async
 
 test('stones: how the 1948 survey names people, and the stones cut before the death', async () => {
   const { naming: N } = load('stones.json');
-  assert.equal(N.read, 743);
-  assert.deepEqual(N.byCemetery, { L: 743, H: 0, P: 0 });
-  // 310 adults, not 309: LV0269 Laura L. Cox's stone gives no age; her death certificate
+  assert.equal(N.read, 744);
+  assert.deepEqual(N.byCemetery, { L: 744, H: 0, P: 0 });
+  // 311 adults since Alice P. Milbourn was split from Donaldson (15 Dec 2026). 310, not 309, before that: LV0269 Laura L. Cox's stone gives no age; her death certificate
   // (curation/date_corrections.csv, 30 Oct 2026) gives 84, so she is now counted an adult.
-  assert.deepEqual(N.periods.map(p => [p.adults, p.wifeOf, p.husbandOf, p.kids, p.childOf]), [[42, 14, 0, 33, 25], [219, 51, 0, 54, 27], [310, 38, 1, 22, 6]]);
+  assert.deepEqual(N.periods.map(p => [p.adults, p.wifeOf, p.husbandOf, p.kids, p.childOf]), [[42, 14, 0, 33, 25], [219, 51, 0, 54, 27], [311, 38, 1, 22, 6]]);
   assert.deepEqual([N.wifeOf.length, N.husbandOf.length, N.childOf.length], [103, 1, 58]);
   const O = N.openDate;
   assert.deepEqual([O.after.length, O.noDeath.length, O.neverCut.length], [16, 4, 5]);
@@ -488,9 +490,9 @@ test('trustees: every row of the list is accounted for', () => {
   const T = load('trustees.json');
   assert.equal(T.rows, 2000);
   assert.equal(T.both + T.added.length + T.unresolved.length + T.fragments + T.repeats, T.rows);
-  assert.deepEqual([T.both, T.added.length, T.unresolved.length, T.fragments, T.repeats], [1981, 4, 2, 5, 8]);
+  assert.deepEqual([T.both, T.added.length, T.unresolved.length, T.fragments, T.repeats], [1982, 4, 2, 5, 7]);
   assert.equal(T.both + T.onlyOurs.length, T.ours);
-  assert.deepEqual([T.ours, T.onlyOurs.length], [2065, 84]);
+  assert.deepEqual([T.ours, T.onlyOurs.length], [2066, 84]);
   assert.deepEqual(T.marker, { Y: 1872, N: 112, blank: 11, nNoPlot: 89, noPlot: 96 });
 });
 

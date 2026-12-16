@@ -4,16 +4,16 @@
  "eras": [
   {
    "era": "1920-1949",
-   "lakeview_n": 461,
+   "lakeview_n": 462,
    "lakeview_median": 69.0,
    "pv_n": 39,
    "pv_median": 56.0,
    "gap": 13.0,
    "ci95": [
-    3.0,
-    22.0
+    2.5,
+    23.0
    ],
-   "p": 0.0006974309071107346,
+   "p": 0.0006707918581628776,
    "significant_at_05": true
   },
   {
@@ -64,7 +64,7 @@
   },
   {
    "decade": "1940s",
-   "lakeview_n": 167,
+   "lakeview_n": 168,
    "lakeview_median": 72.0,
    "pv_n": 13,
    "pv_median": 56.0,
@@ -192,8 +192,8 @@
  },
  "robustness_coverage": {
   "Lakeview": {
-   "n": 2069,
-   "usable": 1968,
+   "n": 2070,
+   "usable": 1969,
    "pct": 95.1
   },
   "Harmony": {

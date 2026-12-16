@@ -789,7 +789,7 @@ const recSummary = (list) => ({
 });
 write('summary.json', {
   built: new Date().toISOString(),
-  records: recSummary(records), folded: FOLDED.size, duplicatesDecided: [...new Set(dupRows.map(d => decidedDay('duplicates.csv', d)))].sort(), mergedPeople: count(people, p => p.aka.length), maybePairs: count(dupRows, d => d.verdict === 'not sure'), unresolvedPairs: count(dupRows, d => d.verdict === 'unresolved'), unresolvedRecords: unresolvedRows.length,
+  records: recSummary(records), folded: FOLDED.size, duplicatesDecided: [...new Set(dupRows.filter(d => d.verdict === 'same person').map(d => decidedDay('duplicates.csv', d)))].sort(), mergedPeople: count(people, p => p.aka.length), maybePairs: count(dupRows, d => d.verdict === 'not sure'), unresolvedPairs: count(dupRows, d => d.verdict === 'unresolved'), unresolvedRecords: unresolvedRows.length,
   people: people.length,
   usable: { yes: count(people, p => p.use === 'yes'), no: count(people, p => p.use === 'no'), deathOnly: count(people, p => p.use === 'death-only'), birthOnly: count(people, p => p.use === 'birth-only') },
   cemeteries: { L: count(people, p => p.cem === 'L'), H: count(people, p => p.cem === 'H'), P: count(people, p => p.cem === 'P') },
