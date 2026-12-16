@@ -5,6 +5,7 @@
 
 import { aliveOn, ageAt, bounds, fmtDay, fmtDate, fmtOffset, lifeSpan, familyOf, precisionWord, interval, yearOf, n, CEMETERY_NAME, CEMETERY_LONG, fullYears, dayOf, ymd } from './derive.js';
 import { esc } from './timeline.js';
+import { plotCodes, plotWords, plotIs, trusteesTag, fromTrustees } from './plots.js';
 
 /** Everyone alive on `day`, split by the alive_on rule. */
 export function computeLiving(D, day) {
@@ -63,7 +64,7 @@ export class CursorPanel {
       ${clusters.map(c => `<div class="cluster-note">
         <div class="panel-h">Deaths together · a measured count</div>
         <p><b>${n(c.observed)} deaths</b> in these grounds, ${c.from.slice(0, 4) === c.to.slice(0, 4) ? fmtDate(c.from, 'month').replace(/ \d{4}$/, '') : fmtDate(c.from, 'month')} to ${fmtDate(c.to, 'month')}, against about ${Math.round(c.expected)} in an ordinary autumn. <b>${n(c.young)} of them aged ${Math.min(...c.people.filter(x => x.age >= 15 && x.age < 45).map(x => x.age))} to ${Math.max(...c.people.filter(x => x.age >= 15 && x.age < 45).map(x => x.age))}.</b></p>
-        <ul class="near-list">${c.people.map(x => `<li><span class="when">${fmtDate(x.dd, 'day', { short: true })}</span><span><span class="ttl" data-person="${x.id}" role="button" tabindex="0">${esc(x.name)}</span><div class="meta">aged ${x.age ?? 'not recorded'}, ${CEMETERY_NAME[x.cem]}${x.plot ? ' ' + esc(x.plot) : ''}</div></span></li>`).join('')}</ul>
+        <ul class="near-list">${c.people.map(x => `<li><span class="when">${fmtDate(x.dd, 'day', { short: true })}</span><span><span class="ttl" data-person="${x.id}" role="button" tabindex="0">${esc(x.name)}</span><div class="meta">aged ${x.age ?? 'not recorded'}, ${CEMETERY_NAME[x.cem]}${x.plot ? ' ' + esc(plotWords(x)) : ''}</div></span></li>`).join('')}</ul>
         <div class="footing">Tested because the event overlay dates "${esc(c.reason)}" to ${fmtDate(c.reasonDate, 'month')}. Usual: the same months of the surrounding years, ${c.expected} deaths on average; p = ${c.p.toFixed(3)} for this window, ${c.pTested.toFixed(3)} allowing for the ${c.tested} outbreaks tested. Ages 15 to 44: ${c.young} of ${c.youngOf} here, ${c.youngOther} of ${c.otherOf} in the other autumns (p = ${c.pAge.toFixed(3)}), the pandemic's known pattern. The record gives no cause for any of them. A scan of every month from 1870 to 2020 finds no other window that beats chance; a quiet month is not evidence of no outbreak.</div>
       </div>`).join('')}
 
@@ -121,7 +122,7 @@ export class CursorPanel {
     return picks.map(({ p, iv }) => {
       const when = iv.p === 'day' ? fmtOffset(day, iv.lo) : iv.p === 'month' ? (iv.y === year ? 'this year' : offsetYears(year, iv.y)) : offsetYears(year, iv.y);
       const age = p.age !== null ? `, aged ${p.age}` : '';
-      return `<li><span class="when">${esc(when)}</span><span><span class="ttl" data-person="${p.id}" role="button" tabindex="0">${esc(p.name)}</span>${age}<div class="meta">${fmtDate(p.dd, p.dp)}${p.dp !== 'day' ? ` (${precisionWord(p.dp)})` : ''}, ${CEMETERY_NAME[p.cem]}${p.cod ? `. Cause: ${esc(p.cod)}` : ''}</div></span></li>`;
+      return `<li><span class="when">${esc(when)}</span><span><span class="ttl" data-person="${p.id}" role="button" tabindex="0">${esc(p.name)}</span>${age}<div class="meta">${fmtDate(p.dd, p.dp)}${p.dp !== 'day' ? ` (${precisionWord(p.dp)})` : ''}, ${CEMETERY_NAME[p.cem]}${fromTrustees(p) ? ', from the trustees’ list' : ''}${p.cod ? `. Cause: ${esc(p.cod)}` : ''}</div></span></li>`;
     }).join('');
   }
 }
@@ -151,7 +152,7 @@ export class LivingList {
     this.living = living;
     const day = living.day, D = this.D;
     const items = living.all.map(p => ({ p, age: ageAt(p, day), possible: living.possible.includes(p) }));
-    let rows = this.q ? items.filter(x => x.p.name.toLowerCase().includes(this.q) || (x.p.plot || '').toLowerCase() === this.q) : items;
+    let rows = this.q ? items.filter(x => x.p.name.toLowerCase().includes(this.q) || plotIs(x.p, this.q)) : items;
     const cmp = {
       'age-desc': (a, b) => (b.age?.max ?? -1) - (a.age?.max ?? -1) || a.p.name.localeCompare(b.p.name),
       'age-asc': (a, b) => (a.age?.min ?? 999) - (b.age?.min ?? 999) || a.p.name.localeCompare(b.p.name),
@@ -165,7 +166,7 @@ export class LivingList {
     for (const { p, age, possible } of rows) {
       const group = this.sort === 'cem' ? CEMETERY_NAME[p.cem] : this.sort === 'name' ? (p.surname || '—')[0] : null;
       if (group !== null && group !== lastGroup) { out.push(`<div class="group-h">${esc(group)}</div>`); lastGroup = group; }
-      const flags = [p.plot ? `<span class="plot">${esc(p.plot)}</span>` : '', p.stone ? '<span class="has">stone</span>' : '', p.fam.length ? '<span class="has">family</span>' : '', p.cod || p.regVerbatim ? '<span class="has">register</span>' : '', p.census.length ? '<span class="has">census</span>' : '', p.vet || p.mil ? '<span class="has">military</span>' : '', p.disp ? '<span class="has tag-disputed tag">date disputed</span>' : ''].join('');
+      const flags = [p.plot ? `<span class="plot">${esc(plotCodes(p).join(' / '))}</span>` : '', p.plots ? '<span class="has tag-disputed tag">plot disputed</span>' : '', trusteesTag(p), p.stone ? '<span class="has">stone</span>' : '', p.fam.length ? '<span class="has">family</span>' : '', p.cod || p.regVerbatim ? '<span class="has">register</span>' : '', p.census.length ? '<span class="has">census</span>' : '', p.vet || p.mil ? '<span class="has">military</span>' : '', p.disp ? '<span class="has tag-disputed tag">date disputed</span>' : ''].join('');
       out.push(`<a class="row ${possible ? 'possible' : ''}" href="#/person/${p.id}" data-person="${p.id}">
         <span class="age ${age && !age.exact ? 'range' : ''}" title="${age ? (age.exact ? 'age to the day' : 'birth known only to the year: a range') : ''}">${age ? esc(age.text) : '—'}</span>
         <span class="name"><span class="dot ${p.cem}"></span>${esc(p.name)}${possible ? '<span class="pos">possibly</span>' : ''}</span>
@@ -251,6 +252,13 @@ export class Drawer {
     const disputedBox = disputes.length ? `<div class="disputed-box"><span class="tag tag-disputed">date disputed</span> Two sources disagree and nothing breaks the tie. The project's standing policy is to record both readings and pick neither; the timeline treats the span as a range.
       ${disputes.map(r => `<div class="rd"><div><span>${esc(r.source_modern)}</span>${esc(r.reading_modern)}</div><div><span>${esc(r.source_dar)}</span>${esc(r.reading_dar)}</div></div><div class="footing">${esc(r.note)}</div>`).join('')}</div>` : '';
 
+    const plotBox = p.plots ? `<div class="disputed-box"><span class="tag tag-disputed">plot disputed</span> The sources place this grave in different plots and nothing here breaks the tie. Both readings are kept and neither is chosen.
+      <div class="rd">${p.plots.map(r => `<div><span>${esc(r.who.join(' and ').replace(/^the /, 'The '))}</span>${esc(r.plot)}</div>`).join('')}</div></div>` : '';
+
+    // What the trustees' list says of a person. The Marker value is carried as
+    // printed: nobody has said what it means, and it is not read as "unmarked".
+    const trSec = p.tr ? `<div class="sec"><h3>The trustees’ burial list</h3><p class="small">${fromTrustees(p) ? '<b>This person is in the record only because the trustees’ list names them.</b> Neither the Balch Library database nor Find a Grave, as gathered for this project, has them. ' : ''}Page ${p.tr.page} of the list the Lakeview Cemetery trustees published in October 2026.${p.tr.plot ? ` It gives plot ${esc(p.tr.plot)}; this project’s other sources give none.` : ''} Marker (unexplained): <b>${esc(p.tr.marker || 'blank')}</b>.</p><p class="stone-note">The list has a Marker column and no legend. This project does not know what its Y and N mean, and does not read N as an unmarked grave.</p></div>` : '';
+
     const famRows = (list, rel) => list.map(({ person, conf, basis, src }) => `<div class="fam-row"><span class="rel">${rel}</span><span><a class="who" href="#/person/${person.id}" data-person="${person.id}">${esc(person.name)}</a> <span class="muted">${esc(shortSpan(person))}</span>${conf ? `<span class="conf" title="confidence of the link">${esc(conf)}</span>` : ''}<span class="basis">${esc(basis || 'resolved link')}${src ? `, from ${src === 'dar_text' ? 'the 1948 stone reading' : 'the relationship field'}` : ''}</span></span></div>`).join('');
     const famSection = fam.any
       ? `${famRows(fam.spouses, fam.spouses.length > 1 ? 'spouse' : 'spouse')}${famRows(fam.parents, 'parent')}${famRows(fam.children, 'child')}`
@@ -291,9 +299,10 @@ export class Drawer {
     const clustersSec = clusters.length ? `<div class="sec"><h3>A family's loss, in one window</h3>${clusters.map(c => `<p class="small">Plot ${esc(c.plot)}, ${esc(c.cemetery)}: ${c.n_lost} people in this plot died within ${c.span_days === 0 ? 'a single day' : c.span_days + ' days'} (${fmtDate(c.first_death, 'day')} to ${fmtDate(c.last_death, 'day')}). ${c.people.map(x => x.id && x.id !== p.id ? `<a href="#/person/${x.id}" data-person="${x.id}">${esc(x.text)}</a>` : esc(x.text)).join('; ')}. <span class="muted">${esc(c.assessment)}; from the stones, not the register.</span></p>`).join('')}</div>` : '';
 
     return `
-      <h2 data-k="${esc([CEMETERY_NAME[p.cem], p.plot ? `plot ${p.plot}` : 'no plot recorded', p.id].filter(Boolean).join(' · '))}">${esc(p.name)}</h2>
+      <h2 data-k="${esc([CEMETERY_NAME[p.cem], p.plot ? `plot ${plotWords(p)}` : 'no plot recorded', p.id].filter(Boolean).join(' · '))}">${esc(p.name)}</h2>
       <div class="dates">${datesLine}</div>
       ${disputedBox}
+      ${plotBox}
       ${atCursor}
       ${p.stone ? `<div class="sec"><h3>The stone, as read in 1948</h3><div class="stone">${esc(p.stone)}</div><div class="stone-note">Verbatim from the DAR Genealogical Records Committee survey of standing stones, 1948. The survey typed names, dates, ages and relationships; any verse or other wording on the stone is not in this record.</div>${p.stoneOpen ? `<div class="stone-note cut-before">${p.dy === null ? 'The survey found the death date open on this stone, and no source in this record gives a death.' : p.dy > 1950 ? `Cut before the death. The 1948–50 survey found this name on the stone with the death date still open; the death came in ${p.dy}.` : `The survey found the death date open on this stone, though the death is recorded in ${p.dy}: the date was not yet cut.`}</div>` : ''}</div>` : ''}
       ${p.vet || p.mil ? `<div class="sec"><h3>Military service, as the sources record it</h3><dl class="kv">${p.mil ? `<dt>On the stone</dt><dd>${esc(p.mil)} <span class="muted small">as inscribed, from the Balch cemetery transcription</span></dd>` : ''}${p.vet ? `<dt>Veteran flag</dt><dd>Marked as a veteran on Find a Grave's memorial listing. <span class="muted small">The listing does not say which war or branch.</span></dd>` : ''}</dl></div>` : ''}
@@ -309,6 +318,7 @@ export class Drawer {
       ${(p.corrected || []).map(c => `<div class="sec"><h3>Date corrected</h3><p class="stone-note">The cemetery record gives the ${c.field} as ${esc(c.recorded)}. The death certificate gives ${esc(c.nowP ? fmtDate(c.now, c.nowP) : c.now)}, and the project's owner adopted it on ${esc(fmtDate(c.decided, 'day'))}. ${esc(c.basis)} <a href="${esc(c.source)}" rel="noopener">The certificate</a>.</p></div>`).join('')}
       ${p.cert ? `<div class="sec"><h3>Death certificate</h3><p class="stone-note">The Virginia death certificate${p.cert.name !== p.name ? ` names ${esc(p.cert.name)}` : ''}.${p.cert.burial ? ` Burial, as written: ${esc(p.cert.burial)}.` : ''}${p.cert.cause ? ` Cause, as written: ${esc(p.cert.cause)}.` : ''} <a href="${esc(p.cert.record)}" rel="noopener">The certificate</a>.</p></div>` : ''}
       ${p.unresolved === 'stone-gives-death' ? `<div class="sec"><h3>Unresolved</h3><p class="stone-note">The 1948 reading of this stone records a death, with an age at death, on the date this record gives as a birth. Which is right is unresolved; the record is kept as written.</p></div>` : ''}
+      ${trSec}
       <div class="source"><span>SOURCE</span>${esc(sourcesWords(p.src))}${p.use !== 'yes' ? `<br>Timeline status: ${esc(p.use)}${noteWords(p) ? ` (${esc(noteWords(p))})` : ''}.` : ''}</div>
       <div class="card-actions">
         <button class="btn btn-text" data-copy-link>Copy a link to this card</button>
@@ -323,7 +333,7 @@ export class Drawer {
 const CONTACT = 'curtis.olson@comcast.net';
 export const cardUrl = (p) => `${location.origin}${location.pathname}#/person/${p.id}`;
 function correctionHref(p) {
-  const where = [CEMETERY_LONG[p.cem] || CEMETERY_NAME[p.cem], p.plot ? `plot ${p.plot}` : ''].filter(Boolean).join(', ');
+  const where = [CEMETERY_LONG[p.cem] || CEMETERY_NAME[p.cem], p.plot ? `plot ${plotWords(p)}` : ''].filter(Boolean).join(', ');
   const body = `About: ${p.name} (${p.id}), ${where}\nCard: ${cardUrl(p)}\n\nWhat is wrong or missing:\n\n\nHow you know (a family record, a certificate, the stone, memory):\n\n`;
   return `mailto:${CONTACT}?subject=${encodeURIComponent(`Hamilton cemeteries: ${p.name} (${p.id})`)}&body=${encodeURIComponent(body)}`;
 }
@@ -350,6 +360,6 @@ function eventWords(e) {
   return { widowed: 'widowed by the death of', child_born: 'birth of', child_died: 'death of', died_in_childbirth: 'died in childbirth; the register records' }[e.event] || e.event;
 }
 function sourcesWords(src) {
-  const map = { 'balch-db': 'Thomas Balch Library cemetery database', 'findagrave': 'Find a Grave (data shipped with the project; no live calls)' };
+  const map = { 'balch-db': 'Thomas Balch Library cemetery database', 'findagrave': 'Find a Grave (data shipped with the project; no live calls)', 'lakeview-trustees': 'Lakeview Cemetery trustees’ burial list, October 2026 (lakeviewcemeteryhamilton.com)' };
   return (src || '').split(';').map(s => map[s] || s).join('; ');
 }

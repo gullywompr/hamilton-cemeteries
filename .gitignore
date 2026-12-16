@@ -30,3 +30,13 @@ data/events_findagrave.json
 data/harmony_events_findagrave.json
 data/pleasantvalley_events_findagrave.json
 _site/
+
+# the Lakeview trustees' burial list and the first-pass comparison made from
+# it. Their compilation, reused with attribution and not yet with permission:
+# this repository is public, so the list itself stays on disk. The build reads
+# data/trustees_reconciliation.csv, which names no one.
+data/trustees_list_parsed.csv
+data/missing_from_my_data.csv
+data/plot_conflicts.csv
+data/missing_from_trustees_list.csv
+data/duplicates_in_trustees_list.csv

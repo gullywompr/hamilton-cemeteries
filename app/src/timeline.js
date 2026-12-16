@@ -11,6 +11,8 @@
 
 import { dayOf, ymd, yearOf, yearStart, fmtDay, fmtDate, MONTHS, daysInMonth, lifeSpan, CEMETERY_NAME } from './derive.js';
 
+import { plotWords, fromTrustees } from './plots.js';
+
 const YEAR = 365.2425;
 // Every word on the canvas is this size: STYLE.md's smallest, the axis tick.
 // A secondary line is told apart by its ink, never by going smaller.
@@ -630,10 +632,10 @@ export class Timeline {
     } else if (hit.kind === 'person') {
       const p = hit.span.p;
       const st = statusWord(hit.span, this.center);
-      html = `<b>${esc(p.name)}</b>${esc(lifeSpan(p))}<div class="src">${CEMETERY_NAME[p.cem]}${p.plot ? ', plot ' + esc(p.plot) : ''}${p.disp ? ' · date disputed' : ''}</div><div class="src">${st} · click to open</div>`;
+      html = `<b>${esc(p.name)}</b>${esc(lifeSpan(p))}<div class="src">${CEMETERY_NAME[p.cem]}${p.plot ? ', plot ' + esc(plotWords(p)) : ''}${p.disp ? ' · date disputed' : ''}${fromTrustees(p) ? ' · from the trustees’ list' : ''}</div><div class="src">${st} · click to open</div>`;
     } else if (hit.kind === 'one') {
       const p = hit.it.p;
-      html = `<b>${esc(p.name)}</b>${esc(lifeSpan(p))}<div class="src">${hit.it.kind === 'birth-only' ? 'No death year recorded: placed at birth only, not assumed living.' : 'No birth year recorded: placed at death only.'}</div><div class="src">${CEMETERY_NAME[p.cem]} · click to open</div>`;
+      html = `<b>${esc(p.name)}</b>${esc(lifeSpan(p))}<div class="src">${hit.it.kind === 'birth-only' ? 'No death year recorded: placed at birth only, not assumed living.' : 'No birth year recorded: placed at death only.'}</div><div class="src">${CEMETERY_NAME[p.cem]}${fromTrustees(p) ? ' · from the trustees’ list' : ''} · click to open</div>`;
     }
     t.innerHTML = html; t.hidden = false;
     const r = this.c.getBoundingClientRect();

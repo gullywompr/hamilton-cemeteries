@@ -5,7 +5,7 @@
 A dataset and a build specification. There is no application code yet — that
 is what you are here to write.
 
-The data documents **2,732 records of 2,681 people buried in the three cemeteries of Hamilton,
+The data documents **2,736 records of 2,685 people buried in the three cemeteries of Hamilton,
 Virginia** — Lakeview, Harmony United Methodist, and Pleasant Valley — spanning
 **1754 to 2026**. It was assembled over several weeks from cemetery records,
 a 1948 DAR stone survey, the Loudoun County death register, seven US censuses
@@ -53,6 +53,13 @@ decedent; that is true of the DAR typescript, and the original register
 does record them (README, *THE ORIGINAL LOUDOUN DEATH REGISTER*). The rule
 above stands for everything else.
 
+A third exception, by the owner's decision (15 Dec 2026): the Lakeview
+trustees' burial list. Four people were appended to `timeline_people.csv`
+(LV2102–LV2105, `sources = lakeview-trustees`), `timeline_population.csv` was
+recomputed, and `data/trustees_reconciliation.csv` is written by
+`scripts/trustees_reconcile.py` and nothing else. See *The trustees' list*
+below.
+
 ---
 
 ## What this file deliberately does not specify
@@ -87,10 +94,10 @@ this is the short form so they are not missed.
 known only to the year must never be rendered or computed as though it were
 known to the day.
 
-**Honour `timeline_usable`.** On the 2,732 records: `yes` 2,572 · `no` 63 ·
-`death-only` 50 · `birth-only` 47. Counted as people (owner-confirmed
-duplicates once each, `APP_SPEC.md` §13): `yes` **2,521** of 2,681. Only those
-can enter a living-population computation. The other 160 are still people and
+**Honour `timeline_usable`.** On the 2,736 records: `yes` 2,574 · `no` 64 ·
+`death-only` 50 · `birth-only` 48. Counted as people (owner-confirmed
+duplicates once each, `APP_SPEC.md` §13): `yes` **2,523** of 2,685. Only those
+can enter a living-population computation. The other 162 are still people and
 must remain findable.
 
 **Disputed dates.** 22 people carry `date_disputed = yes`. The standing policy
@@ -113,16 +120,16 @@ at:** a documented individual, a measured aggregate, or an absence of record.
 These rest on different evidence and must not blur together.
 
 **County context is context.** `context_demography.csv` and the death register
-describe Loudoun County, not these 2,681 people. It is never a denominator and
+describe Loudoun County, not these 2,685 people. It is never a denominator and
 must not be used to compute or imply a count of missing individuals.
 
 **`confidence` is load-bearing** on the event overlay. See `APP_SPEC.md` §6.2.
 
 **Do not build features the data cannot feed** (§3.5). Family links reach only
-394 of the 2,681 people (399 of the 2,732 records) — a family view must degrade gracefully to "nothing recorded" for
+394 of the 2,685 people (399 of the 2,736 records) — a family view must degrade gracefully to "nothing recorded" for
 about 85% of people and must never imply that silence means no family.
 
-**Possibly living people (29 Oct 2026, owner's decision).** 13 people have no
+**Possibly living people (29 Oct 2026, owner's decision).** 14 people have no
 death date and a birth within the last 110 years: most likely names cut in
 advance on a shared stone. They stay findable by name, but the build
 withholds their birth date (`withheld: true`) and the card says why. Never
@@ -155,7 +162,7 @@ were transcribed afterwards (4,925 person-rows), and `timeline_people.csv` now
 carries `census_<year>_occupation` / `_industry` / `_class` / `_match` for
 1880, 1900, 1910, 1920, 1930, 1940, 1950.
 
-- **374** of the 2,681 people match at least one census (374 of the 2,732
+- **374** of the 2,685 people match at least one census (374 of the 2,736
   records: no match was lost when duplicates were folded).
 - **212** have at least one recorded occupation.
 - 8 people appear in four or more censuses, which gives a real working life
@@ -164,7 +171,7 @@ carries `census_<year>_occupation` / `_industry` / `_class` / `_match` for
 So occupation is now a genuine per-person field — but it reaches 7.9% of
 people (7.8% of records). It can support a detail on a person, and it can support aggregate
 views of the town's work. It still cannot support a primary filter or facet
-over all 2,681 people, and the original reason for the rule stands: a filter over a
+over all 2,685 people, and the original reason for the rule stands: a filter over a
 7.8% field silently misrepresents the other 92%.
 
 **2. Acceptance test, event count (supersedes §9).** The spec expects 127 rows
@@ -207,9 +214,9 @@ disagreeing with any of these has a join or filter bug.
 
 | check | value |
 |---|---|
-| `timeline_people.csv` rows | 2,732 |
-| `timeline_usable` | yes 2,572 · no 63 · death-only 50 · birth-only 47 |
-| cemeteries | Lakeview 2,101 · Harmony 263 · Pleasant Valley 368 |
+| `timeline_people.csv` rows | 2,736 |
+| `timeline_usable` | yes 2,574 · no 64 · death-only 50 · birth-only 48 |
+| cemeteries | Lakeview 2,105 · Harmony 263 · Pleasant Valley 368 |
 | `cause_of_death` populated | 17 |
 | `stone_1948` populated | 744 |
 | `date_disputed = yes` | 22 |
@@ -220,21 +227,23 @@ disagreeing with any of these has a join or filter bug.
 | `context_eras.csv` rows | 30 (documentation 9 · social 7 · education 3 · medical 3 · economic 2 · national 6) |
 | years lived, 1920–1949 gap | 13.0 (Lakeview n=461, Pleasant Valley n=39) |
 | years lived, 1950–1999 gap | 8.0 (n=746, n=188) |
-| years lived, 2000–2026 | not established, p = 0.081 |
+| years lived, 2000–2026 | not established, p = 0.082 |
+| from the trustees' list only | 4 |
+| disputed plots | 36 |
 
 **Living population** (`timeline_usable = yes`, `birth_year ≤ Y ≤ death_year`), counted on the records, as in `timeline_population.csv`:
 
 | 1800 | 1850 | 1900 | **1927** | 1950 | 2000 |
 |---|---|---|---|---|---|
-| 11 | 334 | 1,267 | **1,455** | 1,268 | 413 |
+| 11 | 334 | 1,267 | **1,455** | 1,270 | 415 |
 
 1927 is the peak. Both the rise and the fall are real.
 
 **Duplicate records (29 Oct 2026).** 51 records are the same person entered
 twice; the owner confirmed each pair in `curation/duplicates.csv`. The app
-counts people, so it shows **2,681 people**, and on people the curve reads
+counts people, so it shows **2,685 people**, and on people the curve reads
 1800 **11** · 1850 **327** · 1900 **1,232** · 1927 **1,429** (still the peak) ·
-1950 **1,256** · 2000 **413**. The record values above still hold for the CSV
+1950 **1,258** · 2000 **415**. The record values above still hold for the CSV
 and are still tested. The rules and the full people-level values are
 `APP_SPEC.md` §13. Do not merge or delete rows in `data/` to fix a duplicate:
 record the decision in `curation/duplicates.csv`.
@@ -254,7 +263,7 @@ Ten further pairs carry the verdict `unresolved` (29 Oct 2026, owner's
 decision): a birth-only record whose birth date is, to the day, the death date
 of a record with a closely matching name, possibly a death entered as a birth.
 They stay two people, each card links to the other and says why; nothing is
-folded and no date is moved. Five of the thirteen possibly-living people are on
+folded and no date is moved. Five of the fourteen possibly-living people are on
 the birth-only side of one of these pairs.
 
 Four single records are likewise left `unresolved`, in
@@ -265,6 +274,27 @@ Lovett (1934) and Weaning (1938) fall inside the 110-year span but are not
 withheld: the stone records their deaths.
 
 ---
+
+## The trustees' list (15 Dec 2026, owner's decision)
+
+The Lakeview trustees published their own burial list in October 2026. It is
+a third source of equal standing, **not ground truth**. `APP_SPEC.md` §15 has
+the figures and how they were reached.
+
+- **The list is not republished.** This repository is public, so
+  `data/trustees_list_parsed.csv` and the four first-pass comparison files are
+  gitignored. Never commit them. Permission has not yet been given.
+- **Everything from it says so.** Four people have it as their only source.
+  Any new view that lists people must be able to show that (`trusteesTag`,
+  `app/src/plots.js`).
+- **Disputed plots: 36.** Both readings are shown and neither is chosen. Never
+  show `p.plot` alone; use `plotWords` or `plotCodes`. No guessed family link
+  may rest on a disputed plot.
+- **Marker is unexplained.** Carry it as printed. Never read N as "unmarked".
+- **It is not independent of Find a Grave.** Do not present their agreement as
+  confirmation.
+- **Do not add "the 91".** The first-pass `missing_from_my_data.csv` lists 91
+  people; 85 were already here. Its counts (91, 192, 56, 1,909) are superseded.
 
 ## Long searches and batch runs (24 Nov 2026, owner's decision)
 

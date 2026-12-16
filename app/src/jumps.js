@@ -13,7 +13,7 @@ export function buildJumps(D) {
     return iv ? iv.lo : null;
   };
   const peak = D.population.reduce((a, b) => (b[1] > a[1] ? b : a));
-  const loves = D.family.lossesCemetery.find(c => c.plot === 'N-23');
+  const loves = D.family.lossesCemetery.find(c => c.plot === 'N-023');
   return [
     { label: `${peak[0]}, the peak`, day: dayOf(peak[0], 7, 1) },
     { label: 'The Burning Raid', day: eventDay(/Burning Raid begins/) },

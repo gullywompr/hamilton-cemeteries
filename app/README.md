@@ -1,6 +1,6 @@
 # The app
 
-A scrolling timeline over the 2,732 people buried in Hamilton, Virginia's three
+A scrolling timeline over the 2,685 people buried in Hamilton, Virginia's three
 cemeteries. Stop on a date and see who was alive on it.
 
 Live at https://gullywompr.github.io/hamilton-cemeteries/ . Every push to
@@ -20,7 +20,7 @@ the OpenSeadragon library (cdnjs) and the 1853 map tiles from the Library of
 Congress, and only on the map page. Type is Georgia and the system sans.
 
 A date is in the URL (`#/timeline/1865-05-14`) and can be shared.
-`#/person/LV0901` opens a person. The record page is seven tabs and the tab is in the
+`#/person/LV0901` opens a person. The record page is ten tabs and the tab is in the
 URL too: `#/record?tab=absent`.
 
 ## Layout of the code
@@ -36,7 +36,8 @@ URL too: `#/record?tab=absent`.
 | `app/fonts/` | DejaVu Serif, regular and bold, the films' serif: subset to Latin from the copies matplotlib ships, with its licence. Used for titles and big numbers because its figures stand at one height; Georgia's do not. |
 | `app/og.png` | the 1200 × 630 image a posted link shows: a screenshot of the timeline at 1 July 1927. Retake it if the timeline's look changes. |
 | `app/src/view-people.js`, `view-families.js`, `view-map.js` | the People, Families and 1853 map pages, one file each. |
-| `app/src/view-record.js` | The record page: opening figures, tabs, and its own charts (burials, causes, newspapers, work, the self-check). Its longer sections sit beside it: `record-absent.js` ("Who is not here"), `record-longevity.js` ("Years lived"), `record-naming.js` ("Names on the stones"). |
+| `app/src/view-record.js` | The record page: opening figures, tabs, and its own charts (burials, causes, newspapers, work, the self-check). Its longer sections sit beside it: `record-absent.js` ("Who is not here"), `record-longevity.js` ("Years lived"), `record-naming.js` ("Names on the stones"), `record-trustees.js` ("Two lists of Lakeview"). |
+| `app/src/plots.js` | Plot labels in the trustees' three-digit form, disputed plots, and the tag for people known only from the trustees' list. Shared by the build and the app. |
 | `app/src/view-shared.js` | two one-line helpers the pages share. |
 | `app/src/jumps.js` | the "Jump to…" menu's seven dates, each found in the data by a row's title or plot. Tested: a row reworded in `data/` fails the acceptance test instead of quietly dropping its jump. |
 | `app/src/main.js` | wiring, search, hash router. |

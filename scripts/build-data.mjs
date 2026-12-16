@@ -8,6 +8,7 @@
 // and noted inline.
 
 import { readCsv } from './csv.mjs';
+import { plotCode, plotCodes, plotCodesIn, TRUSTEES } from '../app/src/plots.js';
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -41,7 +42,7 @@ const relRows = csv('relationships_v2.csv').filter(r =>
 const basisKey = (a, rel, b) => `${a}|${rel}|${b}`;
 const basis = new Map();
 for (const r of relRows) {
-  basis.set(basisKey(r.person_id, r.relation, r.related_person_id), { conf: r.confidence, basis: r.basis, src: r.source_field });
+  basis.set(basisKey(r.person_id, r.relation, r.related_person_id), { conf: r.confidence, basis: plotCodesIn(r.basis), src: r.source_field });
 }
 function edgeBasis(pid, rel, oid) {
   // spouse: either direction; parent: pid child_of oid; child: oid child_of pid
@@ -92,7 +93,7 @@ const records = peopleRows.map(r => {
     ids.forEach((id, k) => fam.push({ rel, id, name: names[k] || '', ...(edgeBasis(r.person_id, rel, id) || { conf: '', basis: '' }) }));
   }
   const p = {
-    id: r.person_id, name: r.name, surname: r.surname, cem: CEM[r.cemetery], plot: r.plot,
+    id: r.person_id, name: r.name, surname: r.surname, cem: CEM[r.cemetery], plot: plotCode(r.plot),
     bd: r.birth_date, bp: r.birth_precision, dd: r.death_date, dp: r.death_precision,
     by: int(r.birth_year), dy: int(r.death_year), age: int(r.age_at_death),
     use: r.timeline_usable, note: r.timeline_note, disp: r.date_disputed === 'yes',
@@ -231,7 +232,7 @@ for (const c of c1870Rows) {
   const p = personById.get(canon(c.person_id));
   if (!p) throw new Error(`census_1870_links.csv: unknown id ${c.person_id}`);
   if (!['strong', 'probable'].includes(c.verdict)) throw new Error(`census_1870_links.csv: verdict ${c.verdict} for ${c.person_id}`);
-  p.c1870 = { name: c.census_name, age: int(c.census_age), image: int(c.image), verdict: c.verdict, decided: decidedDay('census_1870_links.csv', c), basis: c.basis.replace(/^New(, not in the first list)?\. /, '').replace(/\.$/, ''), hh: c.household_id, with: [] };
+  p.c1870 = { name: c.census_name, age: int(c.census_age), image: int(c.image), verdict: c.verdict, decided: decidedDay('census_1870_links.csv', c), basis: plotCodesIn(c.basis).replace(/^New(, not in the first list)?\. /, '').replace(/\.$/, ''), hh: c.household_id, with: [] };
 }
 for (const c of c1870Rows) {
   const p = personById.get(canon(c.person_id));
@@ -270,6 +271,35 @@ function slaveSchedule(year, film, expect) {
 }
 const ss1860 = slaveSchedule(1860, '005171762', { owners: 3, held: 11, rows: 9 });
 const ss1850 = slaveSchedule(1850, '004206479', { owners: 3, held: 10, rows: 3 });
+
+// The cemetery trustees' own burial list (2 Oct 2026), row by row against our
+// Lakeview records (scripts/trustees_reconcile.py; the list itself is not in
+// this repository). It is a third source of equal standing, not ground truth.
+// `tr` is what it says of a person already here: the page, and the Marker
+// value exactly as printed, which nobody has explained. Where it gives a
+// different plot, `plots` holds every reading and who gives it; neither is
+// chosen, the same policy as a disputed date.
+const trRows = csv('trustees_reconciliation.csv');
+const mergedRow = new Map(csv('people_merged.csv').map(r => [r.person_id, r]));
+const SRC_NAME = { balch: 'Balch Library database', fag: 'Find a Grave', tr: 'the trustees’ list' };
+for (const r of trRows) {
+  if (!['matched', 'added', 'repeat', 'fragment', 'unresolved'].includes(r.status)) throw new Error(`trustees_reconciliation.csv: row ${r.row} status ${r.status}`);
+  if (r.status === 'unresolved') continue;
+  const p = personById.get(r.person_id);
+  if (!p || p.cem !== 'L') throw new Error(`trustees_reconciliation.csv: row ${r.row} names ${r.person_id}`);
+  if (r.status !== 'matched' && r.status !== 'added') continue;
+  if ((p.src === TRUSTEES) !== (r.status === 'added')) throw new Error(`trustees_reconciliation.csv: ${p.id} is ${r.status} but its source is ${p.src}`);
+  if (p.tr) throw new Error(`trustees_reconciliation.csv: ${p.id} is matched twice`);
+  p.tr = { page: int(r.page), marker: r.marker_unexplained };
+  if (r.plot_state === 'theirs-only') p.tr.plot = plotCode(r.trustees_plot);
+  if (r.plot_state !== 'conflict') continue;
+  const by = new Map();
+  const add = (plot, who) => { const c = plotCode(plot); if (!c) return; if (!by.has(c)) by.set(c, new Set()); by.get(c).add(who); };
+  for (const id of [p.id, ...p.aka.map(a => a.id)]) { const m = mergedRow.get(id); if (m) { add(m.plot_balch, SRC_NAME.balch); add(m.plot_fag, SRC_NAME.fag); } }
+  add(r.trustees_plot, SRC_NAME.tr);
+  if (!by.has(p.plot) || by.size < 2) throw new Error(`trustees_reconciliation.csv: ${p.id} has no second plot reading`);
+  p.plots = [...by].sort((a, b) => (b[0] === p.plot) - (a[0] === p.plot)).map(([plot, who]) => ({ plot, who: [...who] }));
+}
 
 // Possibly living (owner's decision, 29 Oct 2026). A person with no death
 // date who was born within the last LIVING_SPAN years may still be alive, and
@@ -346,7 +376,7 @@ const sameSurname = (a, b) => !!a.surname && a.surname.toLowerCase() === (b.surn
 const linked = (a, b) => a.fam.some(f => f.id === b.id) || b.fam.some(f => f.id === a.id);
 const lossesCem = csv('family_losses_cemetery.csv').map(r => {
   const c = {
-    ...r, n_lost: int(r.n_lost), span_days: int(r.span_days),
+    ...r, plot: plotCode(r.plot), n_lost: int(r.n_lost), span_days: int(r.span_days),
     people: r.people.split('|').map(s => s.trim()).map(t => ({ text: t, id: resolveClusterPerson(r.cemetery, t) })),
   };
   if (c.assessment !== 'apparent genuine loss cluster') return c;
@@ -374,6 +404,8 @@ const lossesCem = csv('family_losses_cemetery.csv').map(r => {
 //     as unconfirmed: same surname, same Lakeview plot, births 18 to 45 years
 //     apart, the younger born before the elder died. A Lakeview plot is
 //     shared by several surnames, so this is a guess, never a resolved link.
+//     A guess is not rested on a disputed plot: the two must share a plot on
+//     every reading, ours and the trustees'.
 // None of these is added to anyone's `fam`; they live only on the family.
 const genEdges = new Map(); // `${parent}>${child}` -> { src, basis }
 const addGen = (pid, cid, src, basis) => {
@@ -421,12 +453,12 @@ for (const r of famLinkRows) {
   const a = personById.get(canon(r.a_id)), b = personById.get(canon(r.b_id));
   if (!a || !b) throw new Error(`family_links.csv: unknown id in ${r.a_id}-${r.b_id}`);
   if (!['census', 'probable'].includes(r.kind)) throw new Error(`family_links.csv: kind ${r.kind}`);
-  const basisText = r.basis + (r.source ? ` ${r.source}` : '');
+  const basisText = plotCodesIn(r.basis) + (r.source ? ` ${r.source}` : '');
   if (r.relation === 'parent_of') { if (!addGen(a.id, b.id, r.kind, basisText)) throw new Error(`family_links.csv: ${r.a_id}>${r.b_id} already linked`); }
   else if (r.relation === 'spouse_of') genSpouses.push([a.id, b.id, r.kind, basisText]);
   else throw new Error(`family_links.csv: relation ${r.relation}`);
   // A note carries its own citation, in its own words.
-  if (r.note) { if (!genNotes.has(b.id)) genNotes.set(b.id, []); genNotes.get(b.id).push(r.note); }
+  if (r.note) { if (!genNotes.has(b.id)) genNotes.set(b.id, []); genNotes.get(b.id).push(plotCodesIn(r.note)); }
 }
 // Probable links: same surname, same Lakeview plot, a plausible gap.
 let probableGenLinks = 0;
@@ -439,12 +471,13 @@ let probableGenLinks = 0;
     byPlot.get(k).push(p);
   }
   // A child who already has a stated parent here gets no guessed one.
+  const trusteesPlot = (p) => p.plots ? p.plots.find(r => r.who.includes(SRC_NAME.tr)).plot : p.plot;
   const statedChild = new Set([...genEdges.keys()].map(k => k.split('>')[1]));
   for (const [k, ms] of byPlot) for (const a of ms) for (const b of ms) {
-    if (statedChild.has(b.id)) continue;
+    if (statedChild.has(b.id) || trusteesPlot(a) !== trusteesPlot(b)) continue;
     const gap = b.by - a.by;
     if (gap < 18 || gap > 45 || (a.dy !== null && b.by > a.dy + 1)) continue;
-    if (addGen(a.id, b.id, 'probable', `same surname and same plot (${k.split('|')[0]}), born ${a.by} and ${b.by}: a guess, not a stated link`)) probableGenLinks++;
+    if (addGen(a.id, b.id, 'probable', `same surname and same plot (${a.plots ? plotCodes(a).join(' or ') + ', the sources differ' : k.split('|')[0]}), born ${a.by} and ${b.by}: a guess, not a stated link`)) probableGenLinks++;
   }
 }
 const genFamilies = (() => {
@@ -668,7 +701,7 @@ write('leads.json', {
   slaveSchedules,
   enslavedNamed,
   lostStones: csv('lost_stones.csv'),
-  candidates: csv('candidate_missing_burials.csv'),
+  candidates: csv('candidate_missing_burials.csv').map(r => ({ ...r, plot_suggested: plotCodesIn(r.plot_suggested), note: plotCodesIn(r.note) })),
   mentions: csv('newspaper_mentions.csv'),
   healthNews: csv('hamilton_health_news.csv'),
   registerNamed,
@@ -766,6 +799,40 @@ write('summary.json', {
   burialsPerDecade: people.reduce((m, p) => { if (p.dy) { const d = Math.floor(p.dy / 10) * 10; m[d] = (m[d] || 0) + 1; } return m; }, {}),
   pvFirstDeathYears: people.filter(p => p.cem === 'P' && p.dy).map(p => p.dy).sort((a, b) => a - b).slice(0, 6),
 });
+// ---------------------------------------------------------------------------
+// 7b. The two lists of Lakeview, compared (the record page). Counted on
+//     people: our records folded as above, their rows less the repeats.
+// ---------------------------------------------------------------------------
+{
+  const status = (s) => trRows.filter(r => r.status === s);
+  const lake = people.filter(p => p.cem === 'L' && p.src !== TRUSTEES);
+  const listed = new Set(status('matched').map(r => r.person_id));
+  const onList = (p) => listed.has(p.id);
+  const srcOf = (p) => new Set([p.src, ...p.aka.map(a => a.src)].flatMap(split));
+  const fag = lake.filter(p => srcOf(p).has('findagrave')), balchOnly = lake.filter(p => !srcOf(p).has('findagrave'));
+  const entries = trRows.filter(r => r.status !== 'fragment');
+  const disputed = lake.filter(p => p.plots).sort((a, b) => (a.surname || '').localeCompare(b.surname || '') || a.name.localeCompare(b.name));
+  const unresolved = readCsv(join(ROOT, 'curation', 'trustees_unresolved.csv')).map(u => {
+    const q = personById.get(canon(u.possible_id)); if (!q) throw new Error(`trustees_unresolved.csv: unknown id ${u.possible_id}`);
+    return { page: int(u.page), name: u.name_as_listed, birth: u.birth_as_listed, death: u.death_as_listed, id: q.id, as: q.name, decided: decidedDay('trustees_unresolved.csv', { ...u, person_id: u.possible_id }), basis: u.basis };
+  });
+  if (unresolved.length !== status('unresolved').length) throw new Error('trustees_unresolved.csv and trustees_reconciliation.csv disagree');
+  const plotState = (s) => trRows.filter(r => r.status === 'matched' && r.plot_state === s).length;
+  write('trustees.json', {
+    published: '2026-10-02', // the date in the PDF's own file name
+    rows: trRows.length, fragments: status('fragment').length, repeats: status('repeat').length,
+    ours: lake.length, both: listed.size,
+    added: status('added').map(r => r.person_id), unresolved,
+    onlyOurs: lake.filter(p => !onList(p)).map(p => p.id),
+    plots: { agree: plotState('agree'), conflict: disputed.length, theirsOnly: plotState('theirs-only'), oursOnly: plotState('ours-only'), neither: plotState('neither') },
+    disputed: disputed.map(p => p.id),
+    withFindAGrave: disputed.filter(p => p.plots.some(r => r.who.includes(SRC_NAME.fag) && r.who.includes(SRC_NAME.tr))).length,
+    coverage: { findagrave: { n: fag.length, on: count(fag, onList) }, balchOnly: { n: balchOnly.length, on: count(balchOnly, onList) } },
+    marker: { Y: count(entries, r => r.marker_unexplained === 'Y'), N: count(entries, r => r.marker_unexplained === 'N'), blank: count(entries, r => !r.marker_unexplained),
+      nNoPlot: count(entries, r => r.marker_unexplained === 'N' && r.has_plot === 'no'), noPlot: count(entries, r => r.has_plot === 'no') },
+  });
+}
+
 // ---------------------------------------------------------------------------
 // 8. Longevity: median age at death of adults (reached 20), Lakeview against
 //    Pleasant Valley, by era and decade of death.

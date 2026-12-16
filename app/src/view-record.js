@@ -9,13 +9,14 @@ import { decidedWords } from './panels.js';
 import { pct } from './view-shared.js';
 import { namingSection } from './record-naming.js';
 import { longevitySection } from './record-longevity.js';
+import { trusteesSection } from './record-trustees.js';
 import { slaveScheduleSection, enslavedNamedSection, census1870Section, registerNamedSection, certificatesSection, certificatesWhiteSection, demographyFigure, documentedFigure } from './record-absent.js';
 
 // ---------------------------------------------------------------------------
 // The record
 // ---------------------------------------------------------------------------
 const RECORD_TABS = [
-  ['burials', 'Burials by decade'], ['causes', 'Causes of death'], ['work', 'Work'], ['absent', 'Who is not here'], ['longevity', 'Years lived'], ['naming', 'Names on the stones'],
+  ['burials', 'Burials by decade'], ['causes', 'Causes of death'], ['work', 'Work'], ['absent', 'Who is not here'], ['lists', 'Two lists of Lakeview'], ['longevity', 'Years lived'], ['naming', 'Names on the stones'],
   ['papers', 'Newspapers'], ['leads', 'Leads'], ['check', 'Counting and self-check'],
 ];
 
@@ -84,6 +85,9 @@ export function renderRecord(el, D, ctx, params = {}) {
     <h3>Nearby communities the county records</h3>
     <p class="prose small">Loudoun County GIS lists ${C.communities.length} historic African American communities, churches, schools and lodges within five kilometres of Hamilton. They are listed on the <a href="#/map">map page</a>.</p>
 
+    </section>
+    <section class="tab-panel" id="rt-lists" role="tabpanel" aria-labelledby="rtab-lists" hidden>
+    ${trusteesSection(D)}
     </section>
     <section class="tab-panel" id="rt-longevity" role="tabpanel" aria-labelledby="rtab-longevity" hidden>
     ${longevitySection(D.longevity)}
@@ -228,13 +232,14 @@ function selfCheck(D) {
   const S = D.summary, R = S.records;
   const checks = [
     ['Records, as data/timeline_people.csv holds them', null],
-    ['timeline_people.csv rows', R.rows, 2732], ['timeline_usable = yes', R.usable.yes, 2572], ['timeline_usable = no', R.usable.no, 63], ['death-only', R.usable.deathOnly, 50], ['birth-only', R.usable.birthOnly, 47],
-    ['Lakeview', R.cemeteries.L, 2101], ['Harmony', R.cemeteries.H, 263], ['Pleasant Valley', R.cemeteries.P, 368], ['cause_of_death populated', R.cod, 17], ['stone_1948 populated', R.stone, 744], ['date_disputed = yes', R.disputed, 22],
+    ['timeline_people.csv rows', R.rows, 2736], ['timeline_usable = yes', R.usable.yes, 2574], ['timeline_usable = no', R.usable.no, 64], ['death-only', R.usable.deathOnly, 50], ['birth-only', R.usable.birthOnly, 48],
+    ['Lakeview', R.cemeteries.L, 2105], ['Harmony', R.cemeteries.H, 263], ['Pleasant Valley', R.cemeteries.P, 368], ['cause_of_death populated', R.cod, 17], ['stone_1948 populated', R.stone, 744], ['date_disputed = yes', R.disputed, 22],
     ['matched to a census', R.censusMatched, 374], ['with a census occupation', R.censusOccupation, 212], ['context_events.csv rows', S.events, 137], ['context_eras.csv rows', S.eras, 30],
     ['People, after the owner-confirmed duplicates are counted once', null],
-    ['people', S.people, 2681], ['records folded into another', S.folded, 51], ['timeline_usable = yes', S.usable.yes, 2521],
-    ['Lakeview', S.cemeteries.L, 2065], ['Harmony', S.cemeteries.H, 254], ['Pleasant Valley', S.cemeteries.P, 362], ['with a 1948 stone reading', S.stone, 743],
-    ['alive in 1800', D.popByYear.get(1800), 11], ['alive in 1850', D.popByYear.get(1850), 327], ['alive in 1900', D.popByYear.get(1900), 1232], ['alive in 1927 (peak)', D.popByYear.get(1927), 1429], ['alive in 1950', D.popByYear.get(1950), 1256], ['alive in 2000', D.popByYear.get(2000), 413],
+    ['people', S.people, 2685], ['records folded into another', S.folded, 51], ['timeline_usable = yes', S.usable.yes, 2523],
+    ['Lakeview', S.cemeteries.L, 2069], ['Harmony', S.cemeteries.H, 254], ['Pleasant Valley', S.cemeteries.P, 362], ['with a 1948 stone reading', S.stone, 743],
+    ['alive in 1800', D.popByYear.get(1800), 11], ['alive in 1850', D.popByYear.get(1850), 327], ['alive in 1900', D.popByYear.get(1900), 1232], ['alive in 1927 (peak)', D.popByYear.get(1927), 1429], ['alive in 1950', D.popByYear.get(1950), 1258], ['alive in 2000', D.popByYear.get(2000), 415],
+    ['from the trustees’ list only', D.trustees.added.length, 4], ['with a disputed plot', D.trustees.plots.conflict, 36],
   ];
   return `<table class="tbl"><thead><tr><th>check</th><th class="n">computed</th><th class="n">expected</th><th></th></tr></thead><tbody>${checks.map(([k, v, e]) => v === null ? `<tr><td colspan="4" class="serif" style="padding-top:14px">${k}</td></tr>` : `<tr><td>${k}</td><td class="n">${n(v)}</td><td class="n">${n(e)}</td><td>${v === e ? 'agrees' : 'DISAGREES'}</td></tr>`).join('')}</tbody></table>`;
 }

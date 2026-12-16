@@ -4493,3 +4493,32 @@ Beside it, 40 of the 207 white residents are. The page says that the census
 gives no burial place, and that the difference is not a count of people
 missing from these grounds. The build computes the figures from the research
 file and the links, and fails if they move.
+
+## THE TRUSTEES' OWN LIST OF LAKEVIEW (15 Dec 2026)
+
+The Lakeview Cemetery trustees publish a burial list at
+lakeviewcemeteryhamilton.com (PDF, file name dated 2 Oct 2026; 2,000 rows as
+parsed). The list itself is not in this repository: it is their compilation,
+used here with attribution and not yet with permission.
+
+**The first comparison was wrong, and adding from it would have put about 85
+people in twice.** It reported 91 people missing from this record. Checked row
+by row, 80 were here under names the matcher missed and 5 were halves of
+hyphenated surnames the PDF parser had split off ("Janice", with no surname,
+is Janice McIntire-Nagle, LV1481; the PDF prints her surname). Four were new.
+Two are not settled: "Jone, Sarah" and Richard Tavenner, who is at Harmony in
+this record. `scripts/trustees_reconcile.py` is the corrected comparison and
+stops if any row is unaccounted for.
+
+**The plot disputes are mostly old.** In 28 of the 36, Balch and Find a Grave
+already disagreed and this project had shown Balch's plot without saying so.
+In all 28 the trustees have Find a Grave's reading. That is not two votes to
+one, because the list and Find a Grave share material: it has 1,976 of the
+2,000 people Find a Grave covers and 5 of the 65 known only from Balch.
+
+**A question for an owner decision.** `curation/duplicates.csv` folds Alice P.
+Milbourn (LV0663, N-33) into Alice Mary Donaldson (LV0327, N-38) on matching
+years. The trustees list both, in those two plots, and the 1948 survey read
+two stones. They may be two people. Nothing has been changed.
+
+`APP_SPEC.md` §15 has the counts and the steps to withdraw the list.

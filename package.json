@@ -2,7 +2,7 @@
   "name": "hamilton-cemeteries-timeline",
   "version": "0.1.0",
   "private": true,
-  "description": "A scrolling timeline over the 2,732 people buried in Hamilton, Virginia's three cemeteries.",
+  "description": "A scrolling timeline over the 2,685 people buried in Hamilton, Virginia's three cemeteries.",
   "type": "module",
   "scripts": {
     "data": "node scripts/build-data.mjs",

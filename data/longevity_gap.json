@@ -32,16 +32,16 @@
   },
   {
    "era": "2000-2026",
-   "lakeview_n": 334,
+   "lakeview_n": 336,
    "lakeview_median": 79.0,
    "pv_n": 74,
    "pv_median": 75.0,
    "gap": 4.0,
    "ci95": [
-    -2.0,
+    -2.5,
     8.0
    ],
-   "p": 0.08108261616139267,
+   "p": 0.08189601126014706,
    "significant_at_05": false
   }
  ],
@@ -112,7 +112,7 @@
   },
   {
    "decade": "2000s",
-   "lakeview_n": 138,
+   "lakeview_n": 139,
    "lakeview_median": 77.0,
    "pv_n": 37,
    "pv_median": 74.0,
@@ -142,7 +142,7 @@
   },
   {
    "era": "2000-2026",
-   "lakeview_n": 316,
+   "lakeview_n": 318,
    "pv_n": 48,
    "gap": 3.5
   }
@@ -174,7 +174,7 @@
   },
   {
    "era": "2000-2026",
-   "lakeview_n": 311,
+   "lakeview_n": 313,
    "lakeview_median": 78.0,
    "pv_n": 48,
    "pv_median": 75.5,
@@ -192,9 +192,9 @@
  },
  "robustness_coverage": {
   "Lakeview": {
-   "n": 2065,
-   "usable": 1966,
-   "pct": 95.2
+   "n": 2069,
+   "usable": 1968,
+   "pct": 95.1
   },
   "Harmony": {
    "n": 254,

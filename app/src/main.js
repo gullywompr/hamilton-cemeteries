@@ -10,6 +10,7 @@ import { renderRecord } from './view-record.js';
 import { renderMap } from './view-map.js';
 import { countView } from './count.js';
 import { buildJumps } from './jumps.js';
+import { plotCodes, plotWords, plotSearch, fromTrustees } from './plots.js';
 import { dayOf, isoOf, fromIso, fmtDay, yearStart, lifeSpan, CEMETERY_NAME } from './derive.js';
 
 const $ = (s) => document.querySelector(s);
@@ -121,7 +122,7 @@ async function main() {
   // A person is also found by the spelling a census page gives them (Keese
   // for Keys, Sidnor Hodson for Hodgson); the row still shows the record's name.
   const censusAs = (p) => [p.c1870?.name, ...Object.values(p.ss || {}).map(s => s.as)].filter(Boolean).join(' ');
-  const index = D.people.map(p => ({ p, t: norm(`${p.name} ${p.surname || ''} ${p.plot || ''} ${p.id} ${p.aka.map(a => `${a.name} ${a.id} ${a.plot || ''}`).join(' ')} ${censusAs(p)}`) }));
+  const index = D.people.map(p => ({ p, t: norm(`${p.name} ${p.surname || ''} ${plotCodes(p).map(plotSearch).join(' ')} ${p.id} ${p.aka.map(a => `${a.name} ${a.id} ${plotSearch(a.plot)}`).join(' ')} ${censusAs(p)}`) }));
   // People named by the county register or a death certificate who are not
   // records of these cemeteries. They are found by name but kept apart: the
   // row says so and leads to their entry on the record page, never to a card.
@@ -136,7 +137,7 @@ async function main() {
     if (v.length < 2) { qr.hidden = true; q.setAttribute('aria-expanded', 'false'); return; }
     results = index.filter(x => x.t.includes(v)).slice(0, 40);
     const elsewhere = results.length < 40 ? others.filter(x => x.t.includes(v)).slice(0, 40 - results.length) : [];
-    qr.innerHTML = results.map((x, i) => `<a class="q-row" href="#/person/${x.p.id}" role="option" aria-selected="${i === sel}" data-person="${x.p.id}"><span class="q-name">${esc(x.p.name)}</span><span class="q-meta">${esc(lifeSpan(x.p))}<br>${CEMETERY_NAME[x.p.cem]}${x.p.plot ? ', ' + esc(x.p.plot) : ''}</span></a>`).join('') + (results.length === 40 ? '<div class="q-more">Showing the first 40. Keep typing.</div>' : results.length || elsewhere.length ? '' : '<div class="q-more">No one by that name, surname, plot or id.</div>')
+    qr.innerHTML = results.map((x, i) => `<a class="q-row" href="#/person/${x.p.id}" role="option" aria-selected="${i === sel}" data-person="${x.p.id}"><span class="q-name">${esc(x.p.name)}</span><span class="q-meta">${esc(lifeSpan(x.p))}<br>${CEMETERY_NAME[x.p.cem]}${x.p.plot ? ', ' + esc(plotWords(x.p)) : ''}${fromTrustees(x.p) ? '<br>trustees’ list' : ''}</span></a>`).join('') + (results.length === 40 ? '<div class="q-more">Showing the first 40. Keep typing.</div>' : results.length || elsewhere.length ? '' : '<div class="q-more">No one by that name, surname, plot or id.</div>')
       + (elsewhere.length ? `<div class="q-more q-head">Named in other records, not in these cemeteries</div>` + elsewhere.map(x => `<a class="q-row q-other" href="#/record?tab=absent&amp;at=${esc(x.o.at)}"><span class="q-name">${esc(x.o.name)}</span><span class="q-meta">died ${esc(x.o.died)}<br>${esc(x.o.src)}</span></a>`).join('') : '');
     qr.hidden = false; q.setAttribute('aria-expanded', 'true');
   };

@@ -2,6 +2,7 @@
 // cannot be placed on a span.
 import { lifeSpan, n } from './derive.js';
 import { esc } from './timeline.js';
+import { plotCodes, plotIs, trusteesTag } from './plots.js';
 
 // Presence filters: "the record has X for this person". They say what the
 // sources reach, never what the other people lacked.
@@ -35,14 +36,14 @@ export function renderPeople(el, D, ctx, params = {}) {
   };
   const draw = () => {
     const q = state.q.toLowerCase();
-    let rows = D.people.filter(p => (!q || p.name.toLowerCase().includes(q) || (p.surname || '').toLowerCase().includes(q) || (p.plot || '').toLowerCase() === q || p.id.toLowerCase() === q)
+    let rows = D.people.filter(p => (!q || p.name.toLowerCase().includes(q) || (p.surname || '').toLowerCase().includes(q) || plotIs(p, q) || p.id.toLowerCase() === q)
       && (!state.cem || p.cem === state.cem) && (!state.status || p.use === state.status) && [...state.has].every(h => has[h](p)));
     rows.sort(sorters[state.sort]);
     el.querySelector('#pp-count').textContent = `${n(rows.length)} of ${n(D.people.length)}`;
     el.querySelector('#pp-rows').innerHTML = rows.slice(0, state.limit).map(p => `<a class="row" href="#/person/${p.id}" data-person="${p.id}">
       <span class="name"><span class="dot ${p.cem}"></span>${esc(p.name)}${p.disp ? '<span class="pos">disputed date</span>' : ''}</span>
       <span class="dates">${esc(lifeSpan(p).replace(/ – /, ' – '))}${p.use !== 'yes' ? ` <span class="tag">${esc(p.use === 'no' ? 'not placeable' : p.use)}</span>` : ''}</span>
-      <span class="flags">${p.plot ? `<span class="plot">${esc(p.plot)}</span>` : ''}${p.stone ? '<span class="has">stone</span>' : ''}${p.fam.length ? '<span class="has">family</span>' : ''}${p.cod || p.regVerbatim ? '<span class="has">register</span>' : ''}${p.census.length ? '<span class="has">census</span>' : ''}${p.vet || p.mil ? '<span class="has">military</span>' : ''}</span></a>`).join('') || '<p class="empty">No one matches. The search looks at name, surname, exact plot and id.</p>';
+      <span class="flags">${p.plot ? `<span class="plot">${esc(plotCodes(p).join(' / '))}</span>` : ''}${p.plots ? '<span class="has tag-disputed tag">plot disputed</span>' : ''}${trusteesTag(p)}${p.stone ? '<span class="has">stone</span>' : ''}${p.fam.length ? '<span class="has">family</span>' : ''}${p.cod || p.regVerbatim ? '<span class="has">register</span>' : ''}${p.census.length ? '<span class="has">census</span>' : ''}${p.vet || p.mil ? '<span class="has">military</span>' : ''}</span></a>`).join('') || '<p class="empty">No one matches. The search looks at name, surname, exact plot and id.</p>';
     el.querySelector('#pp-more').hidden = rows.length <= state.limit;
   };
   el.querySelector('#pp-q').addEventListener('input', e => { state.q = e.target.value.trim(); state.limit = 200; draw(); });

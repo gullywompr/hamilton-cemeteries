@@ -699,7 +699,7 @@ child-burial practice on the two grounds cannot drive the result.
 |---|---|---|---|---|---|
 | 1920–1949 | 69.0, n=461 | 56.0, n=39 | **13.0** | 3.0 to 22.0 | < 0.001 |
 | 1950–1999 | 76.0, n=746 | 68.0, n=188 | **8.0** | 2.0 to 9.5 | < 0.001 |
-| 2000–2026 | 79.0, n=334 | 75.0, n=74 | not established | −2.0 to 8.0 | 0.081 |
+| 2000–2026 | 79.0, n=336 | 75.0, n=74 | not established | −2.5 to 8.0 | 0.082 |
 
 **The comparison starts in 1920, not 1900.** Pleasant Valley opened in
 1922. Before 1920 the record holds 246 dated adult deaths at Lakeview and 2
@@ -738,7 +738,7 @@ These are honesty rules, not style:
 ### 11.4 Acceptance tests
 
 - Era rows as in §11.2: medians, `n`, gaps, intervals, and `p` for 2000–2026
-  within 0.0005 of 0.081.
+  within 0.0005 of 0.082.
 - By decade of death, 1920s to 2010s, the gap is
   10.0, 12.0, 16.0, 11.0, 9.0, 10.0, 5.0, 4.0, 3.0, 6.0, on Pleasant Valley
   `n` of 11, 15, 13, 25, 32, 37, 42, 52, 37, 31.
@@ -840,3 +840,52 @@ October to December 1918. It names no cause, since the record gives none. It
 is the only cluster the app marks, and the app must not present a quiet month
 as evidence of no outbreak: in a month that usually sees one death, about
 eight are needed to stand out.
+
+---
+
+## 15. The trustees' list of Lakeview
+
+Added 15 Dec 2026. The Lakeview Cemetery trustees published their own burial
+list in October 2026 (a PDF, 2,000 rows as parsed). It is a third source of
+equal standing with the Balch database and Find a Grave. Four people were
+added from it, which supersedes the counts in §9 and §13: **2,736 records,
+2,685 people**; `timeline_usable` yes 2,574, no 64, death-only 50, birth-only
+48 on records and yes 2,523 on people; Lakeview 2,105 records, 2,069 people;
+living in 1950 1,270 records and 1,258 people; in 2000, 415 of each.
+
+| the 2,000 rows | |
+|---|---|
+| a person already here | 1,981 |
+| added: Ganley, Sisk, Talton, Talton (LV2102–LV2105) | 4 |
+| not settled (`curation/trustees_unresolved.csv`) | 2 |
+| half of a long surname the PDF's layout split off | 5 |
+| someone already on the list, again | 8 |
+
+84 of the 2,065 Lakeview people from the other sources were not found on it.
+That is an upper bound: some are second records of a person who is.
+
+**A first pass reported 91 missing, 192 on our side only and 56 plot
+conflicts.** Checked row by row, 85 of the 91 were already here. The matcher
+had failed on surnames run into the next column (McDaniel, McMichael, Van
+Sickler), on Rev, Dr and Jr, and on infants. 22 of the 56 conflicts were
+formatting or a marker run into the plot (`E-037Y`).
+
+**Plots.** Codes are shown the trustees' way, three digits (C-031). `data/`
+keeps each file as written and the build converts. 36 people have a plot on
+the list that differs from ours; both readings are shown with who gives each.
+In 28 the trustees' reading is also Find a Grave's, against Balch. A probable
+family link (same surname, same plot) needs the two to share a plot on every
+reading: that, with two links the formatting gained, moves the guesses from
+860 to 844 and the families from 289 to 284.
+
+**Not independent.** The list has 1,976 of the 2,000 Lakeview people Find a
+Grave covers and 5 of the 65 known only from Balch. The page must say so.
+
+**Marker.** Y or N, no legend. Shown as "Marker (unexplained)". 89 of the 112
+marked N also have no plot. It must not be read as "unmarked grave".
+
+**To withdraw the list,** should the trustees ask: delete rows LV2102–LV2105
+from `timeline_people.csv`, recompute `timeline_population.csv`, rerun
+`scripts/longevity_gap.py`, and delete `data/trustees_reconciliation.csv`,
+`curation/trustees_unresolved.csv` and what reads them (build sections marked
+"trustees", `app/src/record-trustees.js`). Nothing else came from it.

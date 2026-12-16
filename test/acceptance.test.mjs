@@ -14,14 +14,14 @@ const count = (f) => people.filter(f).length;
 
 test('records: data/timeline_people.csv as it stands (CLAUDE.md acceptance values)', () => {
   const R = load('summary.json').records;
-  assert.equal(R.rows, 2732);
-  assert.deepEqual(R.usable, { yes: 2572, no: 63, deathOnly: 50, birthOnly: 47 });
-  assert.deepEqual(R.cemeteries, { L: 2101, H: 263, P: 368 });
+  assert.equal(R.rows, 2736); // 2,732, plus four from the trustees' list (15 Dec 2026)
+  assert.deepEqual(R.usable, { yes: 2574, no: 64, deathOnly: 50, birthOnly: 48 });
+  assert.deepEqual(R.cemeteries, { L: 2105, H: 263, P: 368 });
   assert.deepEqual([R.cod, R.stone, R.disputed, R.censusMatched, R.censusOccupation], [17, 744, 22, 374, 212]);
 });
 
 test('people: owner-confirmed duplicates counted once (curation/duplicates.csv)', () => {
-  assert.equal(people.length, 2681);
+  assert.equal(people.length, 2685);
   const S = load('summary.json');
   assert.deepEqual([S.folded, S.mergedPeople, S.maybePairs, S.unresolvedPairs, S.unresolvedRecords], [51, 50, 7, 10, 4]);
   assert.deepEqual(people.filter(p => p.unresolved === 'stone-gives-death').map(p => p.id).sort(), ['LV0082', 'LV0624', 'LV0823', 'LV0964']);
@@ -29,11 +29,11 @@ test('people: owner-confirmed duplicates counted once (curation/duplicates.csv)'
     assert.ok(p.maybe.some(m => m.id === q.id && m.why === 'birth-is-death') && q.maybe.some(m => m.id === p.id && m.why === 'birth-is-death')); }
   assert.equal(people.length + S.folded, S.records.rows);
   assert.equal(people.reduce((n, p) => n + p.aka.length, 0), 51);
-  assert.equal(count(p => p.use === 'yes'), 2521);
-  assert.equal(count(p => p.use === 'no'), 63);
+  assert.equal(count(p => p.use === 'yes'), 2523);
+  assert.equal(count(p => p.use === 'no'), 64);
   assert.equal(count(p => p.use === 'death-only'), 50);
-  assert.equal(count(p => p.use === 'birth-only'), 47);
-  assert.equal(count(p => p.cem === 'L'), 2065);
+  assert.equal(count(p => p.use === 'birth-only'), 48);
+  assert.equal(count(p => p.cem === 'L'), 2069);
   assert.equal(count(p => p.cem === 'H'), 254);
   assert.equal(count(p => p.cem === 'P'), 362);
   assert.equal(count(p => p.cod), 17);
@@ -86,7 +86,7 @@ test('living population by year, on people, matches APP_SPEC §13 for all 273 ye
   // people, not records: the build checks the records against timeline_population.csv
   // 1900 was 1231 in APP_SPEC §13; HM0250's death certificate puts her birth in
   // 1900, not 1901 (curation/date_corrections.csv, owner's decision of 30 Oct 2026).
-  const expect = { 1800: 11, 1850: 327, 1866: 597, 1900: 1232, 1927: 1429, 1950: 1256, 2000: 413 };
+  const expect = { 1800: 11, 1850: 327, 1866: 597, 1900: 1232, 1927: 1429, 1950: 1258, 2000: 415 };
   for (const [y, n] of Object.entries(expect)) assert.equal(aliveCount(people, +y), n, `year ${y}`);
   const pop = load('population.json');
   assert.equal(pop.length, 273);
@@ -96,7 +96,7 @@ test('living population by year, on people, matches APP_SPEC §13 for all 273 ye
 });
 
 test('family integrity: the C-52 Taylor plot', () => {
-  const c52 = people.filter(p => p.cem === 'L' && p.plot === 'C-52' && /taylor/i.test(p.surname));
+  const c52 = people.filter(p => p.cem === 'L' && p.plot === 'C-052' && /taylor/i.test(p.surname));
   assert.equal(c52.length, 6);
   const lewis = people.find(p => p.name === 'Lewis Taylor');
   const fam = familyOf(lewis, byId);
@@ -136,7 +136,7 @@ test('event overlay', () => {
 test('possibly living: no birth date published without a death date inside 110 years', () => {
   const people = load('people.json'), now = new Date().getFullYear();
   const held = people.filter(p => p.withheld);
-  assert.equal(held.length, 13);
+  assert.equal(held.length, 14); // 13, plus Oswald H. Ganley from the trustees' list
   for (const p of held) assert.ok(!p.bd && p.by === null && !p.dd && p.age === null, p.id);
   for (const p of held) assert.ok(!p.stone, `${p.id}: the stone reading carries the withheld date`);
   assert.equal(held.filter(p => p.stoneHeld).length, 2);
@@ -189,10 +189,12 @@ test('era bands', () => {
 
 test('families across generations: every tie sourced, every guess marked', () => {
   const G = load('family.json').generations;
-  assert.equal(G.length, 289);
-  assert.equal(G.reduce((s, f) => s + f.n, 0), 1137);
+  // 289 families, 1,137 people and 860 guesses before 15 Dec 2026. Reading C=38
+  // and C-075 as plots adds two guesses; not resting one on a disputed plot drops 18.
+  assert.equal(G.length, 284);
+  assert.equal(G.reduce((s, f) => s + f.n, 0), 1120);
   const k = (src) => G.reduce((s, f) => s + f.links.filter(l => l.src === src).length + f.spouses.filter(x => x.src === src).length, 0);
-  assert.deepEqual([k('census'), k('probable')], [96, 860]);
+  assert.deepEqual([k('census'), k('probable')], [96, 844]);
   const seen = new Set();
   for (const f of G) {
     assert.ok(f.ng >= 2 && f.links.length >= 1);
@@ -260,7 +262,7 @@ test('family layer', () => {
     const who = c.people.map(x => P.get(x.id));
     for (const a of who) assert.ok(who.some(b => b !== a && (a.surname.toLowerCase() === b.surname.toLowerCase() || a.fam.some(f => f.id === b.id) || b.fam.some(f => f.id === a.id))), `${c.plot}: ${a.name} is tied to no other member`);
   }
-  assert.ok(!shown.some(c => c.plot === 'N-52'), 'N-52 (2025) spans 171 days across three surnames');
+  assert.ok(!shown.some(c => c.plot === 'N-052'), 'N-052 (2025) spans 171 days across three surnames');
   assert.equal(fam.lossesCemetery.filter(c => c.assessment.startsWith('likely DUPLICATE')).length, 6);
   assert.equal(fam.marriages.length, 8);
   assert.equal(fam.marriages.filter(m => m.not_after === null).length, 7);
@@ -295,7 +297,7 @@ test('longevity: era medians, n and gaps', () => {
   assert.deepEqual(got, [
     ['1920-1949', 69.0, 461, 56.0, 39, 13.0],
     ['1950-1999', 76.0, 746, 68.0, 188, 8.0],
-    ['2000-2026', 79.0, 334, 75.0, 74, 4.0],
+    ['2000-2026', 79.0, 336, 75.0, 74, 4.0],
   ]);
   assert.equal(L.measure, 'median age at death, adults who reached 20');
   assert.equal(L.not, 'life expectancy at birth');
@@ -313,15 +315,15 @@ test('longevity: 2000-2026 is not established, the earlier eras are', () => {
   const [a, b, c] = L.eras;
   assert.ok(a.significant && b.significant);
   assert.equal(c.significant, false);
-  assert.ok(Math.abs(c.p - 0.081) < 0.0005, `p ${c.p}`);
-  assert.deepEqual(c.ci95, [-2.0, 8.0]);
+  assert.ok(Math.abs(c.p - 0.082) < 0.0005, `p ${c.p}`);
+  assert.deepEqual(c.ci95, [-2.5, 8.0]);
   assert.ok(c.ci95[0] < 0 && c.ci95[1] > 0, 'interval crosses zero');
 });
 
 test('longevity: robustness matches the reference output', () => {
   const L = load('longevity.json');
   assert.deepEqual(L.dayPrecision.map(r => r.gap), [12.5, 8.0, 3.5]);
-  assert.deepEqual(Object.values(L.coverage).map(c => c.pct), [95.2, 92.1, 88.7]);
+  assert.deepEqual(Object.values(L.coverage).map(c => c.pct), [95.1, 92.1, 88.7]);
   assert.equal(L.reference.agrees, true);
 });
 
@@ -355,7 +357,7 @@ test('longevity: the 1920-1949 gap is shown to depend on year-only dates', async
   assert.deepEqual(L.bothDay.map(r => [r.era, r.lakeview_n, r.pv_n, r.gap, r.ci95, r.established]), [
     ['1920-1949', 282, 15, 12.0, [-3.0, 25.0], false],
     ['1950-1999', 550, 86, 8.0, [0.5, 11.0], true],
-    ['2000-2026', 311, 48, 2.5, [-3.5, 9.0], false],
+    ['2000-2026', 313, 48, 2.5, [-3.5, 9.0], false],
   ]);
   assert.deepEqual([L.pvHeaping.n, L.pvHeaping.ending_0_or_5], [151, 23]);
   assert.ok(L.pvHeaping.p > 0.05);
@@ -467,4 +469,65 @@ test('every jump in the menu still finds its date, and the date its label names'
   // a row reworded in data/ is reported, not skipped
   const reworded = { ...D, events: D.events.map(e => ({ ...e, title: e.title.replace('Burning Raid begins', 'The raid starts') })) };
   assert.equal(buildJumps(reworded).find(j => j.label === 'The Burning Raid').day, null);
+});
+
+// ---------------------------------------------------------------------------
+// The Lakeview trustees' burial list (15 Dec 2026): a third source of equal
+// standing, never merged into the others and never shown without its name.
+// ---------------------------------------------------------------------------
+test('trustees: the four people added carry the source, and no one else does', () => {
+  const T = load('trustees.json');
+  const theirs = people.filter(p => p.src.includes('trustees'));
+  assert.deepEqual(theirs.map(p => p.id), ['LV2102', 'LV2103', 'LV2104', 'LV2105']);
+  assert.deepEqual(T.added, theirs.map(p => p.id));
+  for (const p of theirs) { assert.equal(p.src, 'lakeview-trustees'); assert.ok(p.tr.page > 0 && 'marker' in p.tr, p.id); }
+  assert.ok(byId.get('LV2102').withheld, 'Oswald H. Ganley: no death date, so no birth date');
+});
+
+test('trustees: every row of the list is accounted for', () => {
+  const T = load('trustees.json');
+  assert.equal(T.rows, 2000);
+  assert.equal(T.both + T.added.length + T.unresolved.length + T.fragments + T.repeats, T.rows);
+  assert.deepEqual([T.both, T.added.length, T.unresolved.length, T.fragments, T.repeats], [1981, 4, 2, 5, 8]);
+  assert.equal(T.both + T.onlyOurs.length, T.ours);
+  assert.deepEqual([T.ours, T.onlyOurs.length], [2065, 84]);
+  assert.deepEqual(T.marker, { Y: 1872, N: 112, blank: 11, nNoPlot: 89, noPlot: 96 });
+});
+
+test('trustees: a disputed plot keeps every reading and is never shown as one', async () => {
+  const { plotWords, plotCode, plotIs } = await import('../app/src/plots.js');
+  const D = people.filter(p => p.plots);
+  assert.equal(D.length, 36);
+  for (const p of D) {
+    assert.ok(p.plots.length >= 2 && new Set(p.plots.map(r => r.plot)).size === p.plots.length, p.id);
+    assert.ok(p.plots.some(r => r.who.includes('the trustees’ list')) && p.plots.every(r => r.who.length), p.id);
+    assert.match(plotWords(p), / or .*\(disputed\)/);
+  }
+  assert.equal(load('trustees.json').withFindAGrave, 28);
+  const q = byId.get('LV0001');
+  assert.deepEqual(q.plots, [{ plot: 'N-065', who: ['Balch Library database'] }, { plot: 'NE-002', who: ['Find a Grave', 'the trustees’ list'] }]);
+  // one plot, however it is written; a run-in marker is not a conflict
+  assert.deepEqual(['C-31', 'C=38', 'C-031', 'NE-7', 'Columbarium'].map(plotCode), ['C-031', 'C-038', 'C-031', 'NE-007', 'Columbarium']);
+  assert.ok(plotIs(q, 'n-65') && plotIs(q, 'NE-002') && !plotIs(q, 'N-064'));
+  assert.ok(!byId.get('LV0253').plots, 'E-037Y is plot E-037 with the marker run into it');
+  for (const p of people) if (p.plot) assert.equal(p.plot, plotCode(p.plot), p.id);
+});
+
+test('trustees: no guessed family link rests on a disputed plot', () => {
+  const theirs = (p) => p.plots ? p.plots.find(r => r.who.includes('the trustees’ list')).plot : p.plot;
+  for (const f of load('family.json').generations) for (const l of f.links) if (l.src === 'probable' && /same surname and same plot/.test(l.basis))
+    assert.equal(theirs(byId.get(l.p)), theirs(byId.get(l.c)), `${l.p} > ${l.c}`);
+});
+
+test('trustees: the page claims neither independence nor a meaning for Marker, and the list is not shipped', async () => {
+  const { trusteesSection } = await import('../app/src/record-trustees.js');
+  const text = trusteesSection({ trustees: load('trustees.json'), byId }).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  assert.match(text, /not independent witnesses/);
+  assert.match(text, /does not know what it means/);
+  assert.match(text, /upper bound/);
+  assert.doesNotMatch(text, /undefined|NaN/);
+  const head = readFileSync(new URL('../data/trustees_reconciliation.csv', import.meta.url), 'utf8').split(/\r?\n/)[0];
+  assert.equal(head, 'row,page,status,person_id,marker_unexplained,has_plot,plot_state,trustees_plot', 'the link file names no one');
+  const ignored = readFileSync(new URL('../.gitignore', import.meta.url), 'utf8');
+  assert.match(ignored, /^data\/trustees_list_parsed\.csv\r?$/m);
 });
