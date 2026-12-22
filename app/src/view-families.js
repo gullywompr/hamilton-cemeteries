@@ -31,7 +31,7 @@ export function renderFamilies(el, D, ctx, params = {}) {
     </div>
     <p class="prose">Every link was resolved by name and surname inside the same cemetery, preferring the same plot, and then tested against both people's dates. Links that failed the date check are kept out of the family views. Each link's basis is shown on the person's record.</p>
 
-    ${generationsSection(F.generations || [], D.people.length)}
+    ${generationsSection(F.generations || [], D)}
 
     ${elsewhereSection(D.leads && D.leads.certificatesElsewhere)}
 
@@ -78,7 +78,8 @@ const ORD = ['', 'First', 'Second', 'Third', 'Fourth', 'Fifth'];
 // by a probable link: same surname, same Lakeview plot, a plausible gap. A
 // probable link is a guess and is always marked: the card is dashed, and a
 // person whose every tie is a guess carries an "unconfirmed" tag.
-function generationsSection(G, total) {
+function generationsSection(G, D) {
+  const total = D.people.length;
   if (!G.length) return '';
   const people = G.reduce((s, f) => s + f.n, 0);
   const guessed = (f) => f.links.some(l => l.src === 'probable') || f.spouses.some(x => x.src === 'probable');
