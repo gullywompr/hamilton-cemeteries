@@ -1,6 +1,6 @@
 // The Families page: resolved links, the one who lived on, births and
 // remarriages the links make datable.
-import { fmtDate, interval, n, dayOf } from './derive.js';
+import { marriedWhen, fmtDate, interval, n, dayOf } from './derive.js';
 import { esc } from './timeline.js';
 import { pct, f1 } from './view-shared.js';
 import { fromTrustees } from './plots.js';
@@ -27,7 +27,7 @@ export function renderFamilies(el, D, ctx, params = {}) {
       <div class="stat"><div class="v">${n(spouse)}</div><div class="k">with a spouse named</div></div>
       <div class="stat"><div class="v">${n(parent)}</div><div class="k">with a parent named</div></div>
       <div class="stat"><div class="v">${n(child)}</div><div class="k">with a child named</div></div>
-      <div class="stat absence"><div class="v">0</div><div class="k">marriage dates in any source gathered so far</div></div>
+      <div class="stat"><div class="v">${n(F.married.length)}</div><div class="k">marriages with a date</div></div>
     </div>
     <p class="prose">Every link was resolved by name and surname inside the same cemetery, preferring the same plot, and then tested against both people's dates. Links that failed the date check are kept out of the family views. Each link's basis is shown on the person's record.</p>
 
@@ -49,10 +49,12 @@ export function renderFamilies(el, D, ctx, params = {}) {
     <p class="prose">When children arrived. On the register side the birth date is reconstructed from an age at death given to the day, so a register family is the set of children <em>lost</em>, not the set born: counts are floors and gaps are measured only between children who both died. The cemetery side uses birth dates carved on stones and resolved parent links, and has a milder version of the same bias.</p>
     ${birthsFigure(F.births)}
 
-    <h2 data-k="1840 – 1940 · no marriage record in any source">Remarriage, bounded</h2>
-    <p class="prose">The project holds no marriage records. For ${F.marriages.length} people with two resolved spouses a window can be bounded: the first spouse's death gives the earliest the second marriage could begin, and the eldest resolved child of the second marriage, where there is one, gives the latest.</p>
+    ${marriedSection(F.married, D.stones.widowhood.linked)}
+
+    <h2 data-k="1840 – 1940 · a window, not a date">Remarriage, bounded</h2>
+    <p class="prose">For most couples no marriage date has been found. For ${F.marriages.length} people with two resolved spouses a window can be bounded: the first spouse's death gives the earliest the second marriage could begin, and the eldest resolved child of the second marriage, where there is one, gives the latest.</p>
     ${marriagesFigure(F.marriages)}
-    <div class="source"><span>SOURCE</span>relationships_v2.csv · census_&lt;year&gt;_matches.csv · curation/family_links.csv · family_losses_cemetery.csv · family_losses.csv · family_births.csv · marriage_windows.csv</div>
+    <div class="source"><span>SOURCE</span>relationships_v2.csv · census_&lt;year&gt;_matches.csv · curation/family_links.csv · curation/removed_links.csv · curation/marriages.csv · family_losses_cemetery.csv · family_losses.csv · family_births.csv · marriage_windows.csv</div>
   `;
   el.addEventListener('click', e => { const b = e.target.closest('[data-person]'); if (b) { e.preventDefault(); ctx.openPerson(b.dataset.person); } });
   // ?at=gen-<id> (from a person's card) opens and marks one family.
@@ -155,6 +157,20 @@ function birthsFigure(births) {
       return `<div class="gantt-row" title="${esc(b.caveat)}"><span>${esc(b.family)} <span class="muted">${b.source.startsWith('register') ? 'register' : 'stones'}</span></span><span class="track">${a !== null && z !== null ? `<i style="left:${a}%;width:${Math.max(0.4, z - a)}%;background:var(--rule)"></i>` : ''}${kids.map(k => `<i style="left:calc(${k}% - 2px);width:4px;background:var(--ink)"></i>`).join('')}</span><span class="n">${b.n_children_recorded}</span></div>`;
     }).join('')}
     <div class="figure"><div class="cap">Each mark is a child's recorded or reconstructed birth; the grey span runs first to last. Median gap between siblings across both sides is 48 months. <b>Register rows count only children who died.</b></div><div class="source"><span>SOURCE</span>family_births.csv</div></div>`;
+}
+
+// Marriages with a date (curation/marriages.csv). An "about" year is never
+// shown as an exact one, and a couple not listed is not said to be unmarried.
+function marriedSection(ms, linked) {
+  if (!ms.length) return '';
+  const day = ms.filter(m => m.precision === 'day').length;
+  const who = (id, name) => `<button class="plink" data-person="${id}">${esc(name)}</button>`;
+  const FROM = { index: 'Virginia marriage index', certificate: 'marriage certificate', 'census-1900': '1900 census, years married' };
+  return `
+    <h2 data-k="${n(ms.length)} of ${n(linked)} couples">Marriages with a date</h2>
+    <p class="prose">A marriage date has been found for ${n(ms.length)} of the ${n(linked)} couples linked here. ${n(day)} come from a marriage record and give the day. The other ${n(ms.length - day)} are worked out from the 1900 census, which asked how many years each couple had been married; those are good to about a year either way and are marked “about”. For the rest, no date has been found, which is not evidence that a couple did not marry.</p>
+    <ul class="stone-list">${ms.map(m => `<li><b>${marriedWhen(m)}</b> ${who(m.a, m.a_name)} and ${who(m.b, m.b_name)} <span class="muted">(${FROM[m.kind]})</span></li>`).join('')}</ul>
+    <div class="source"><span>SOURCE</span>curation/marriages.csv, from FamilySearch: Virginia, Marriages, 1785–1940 · United States, Census, 1900 · Virginia, Marriage Certificates, 1936–1989</div>`;
 }
 
 function marriagesFigure(ms) {

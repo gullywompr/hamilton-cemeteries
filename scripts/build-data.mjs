@@ -163,6 +163,41 @@ for (const p of people) {
   });
   for (const f of p.fam) { const q = personById.get(f.id); if (q) f.name = q.name; }
 }
+// Spouse links the owner removed (curation/removed_links.csv, 22 Dec 2026): the
+// name matching in relationships_v2 had reached the wrong person. data/ keeps
+// the link; here it is dropped from both people, and whatever was derived from
+// it (a widowhood, a remarriage window) is dropped with it, below.
+const removedLinks = new Set();
+for (const r of readCsv(join(ROOT, 'curation', 'removed_links.csv'))) {
+  decidedDay('removed_links.csv', { ...r, person_id: r.a_id });
+  if (r.relation !== 'spouse') throw new Error(`removed_links.csv: relation ${r.relation}`);
+  const a = personById.get(canon(r.a_id)), b = personById.get(canon(r.b_id));
+  if (!a || !b) throw new Error(`removed_links.csv: unknown id in ${r.a_id}-${r.b_id}`);
+  const before = a.fam.length + b.fam.length;
+  for (const [x, y] of [[a, b], [b, a]]) x.fam = x.fam.filter(f => !(f.rel === 'spouse' && f.id === y.id));
+  if (a.fam.length + b.fam.length === before) throw new Error(`removed_links.csv: ${r.a_id}-${r.b_id} are not linked`);
+  removedLinks.add([a.id, b.id].sort().join('|'));
+  // What the source does state, where the link was all that carried it.
+  if (r.a_note) a.famNote = r.a_note;
+  if (r.b_note) b.famNote = r.b_note;
+}
+const isRemoved = (x, y) => removedLinks.has([canon(x), canon(y)].sort().join('|'));
+
+// Marriages the owner adopted (curation/marriages.csv, 22 Dec 2026), each
+// between two people already linked as spouses. `day` is a marriage record;
+// `about` is a year worked out from "number of years married" in the 1900
+// census, good to a year either way, and is never shown as an exact year.
+const marriageRows = readCsv(join(ROOT, 'curation', 'marriages.csv')).map(r => {
+  const a = personById.get(canon(r.a_id)), b = personById.get(canon(r.b_id));
+  if (!a || !b) throw new Error(`marriages.csv: unknown id in ${r.a_id}-${r.b_id}`);
+  if (!a.fam.some(f => f.rel === 'spouse' && f.id === b.id)) throw new Error(`marriages.csv: ${a.id} and ${b.id} are not linked as spouses`);
+  if (!['index', 'certificate', 'census-1900'].includes(r.kind)) throw new Error(`marriages.csv: kind ${r.kind}`);
+  if (!(r.precision === 'day' ? /^\d{4}-\d{2}-\d{2}$/ : r.precision === 'about' ? /^\d{4}$/ : /^$/).test(r.date) || (r.precision === 'about') !== (r.kind === 'census-1900')) throw new Error(`marriages.csv: ${r.a_id} date ${r.date}, precision ${r.precision}`);
+  const y = Number(r.date.slice(0, 4));
+  for (const p of [a, b]) if ((p.by !== null && y < p.by + 13) || (p.dy !== null && y > p.dy)) throw new Error(`marriages.csv: ${r.date} does not fit the life of ${p.id}`);
+  return { a: a.id, b: b.id, a_name: a.name, b_name: b.name, date: r.date, precision: r.precision, place: r.place, kind: r.kind, as: r.recorded_as, record: `https://www.familysearch.org/ark:/61903/1:1:${r.ark}`, note: r.note, decided: decidedDay('marriages.csv', { ...r, person_id: r.a_id }) };
+}).sort((x, y) => x.date.localeCompare(y.date));
+
 for (const d of dupRows) {
   if (d.verdict !== 'not sure' && d.verdict !== 'unresolved') continue;
   const a = personById.get(canon(d.a_id)), b = personById.get(canon(d.b_id));
@@ -364,7 +399,7 @@ function resolveClusterPerson(cem, text) {
   return null;
 }
 // A life event dated by a withheld birth would publish that date: dropped.
-const famEvents = csv('family_events.csv').filter(e => !(e.event === 'child_born' && personById.get(canon(e.about_person_id))?.withheld));
+const famEvents = csv('family_events.csv').filter(e => !(e.event === 'widowed' && isRemoved(e.person_id, e.about_person_id))).filter(e => !(e.event === 'child_born' && personById.get(canon(e.about_person_id))?.withheld));
 // A plot label at Lakeview is shared by several surnames, so dying close
 // together in one plot does not make people one family. A cluster the stones
 // call a loss is shown only for members tied to another member by a surname
@@ -546,7 +581,9 @@ write('family.json', {
   losses: csv('family_losses.csv').map(r => ({ ...r, n_lost: int(r.n_lost), span_days: int(r.span_days), people: r.people.split('|').map(s => s.trim()) })),
   lossesCemetery: lossesCem,
   births: csv('family_births.csv').map(r => ({ ...r, n_children_recorded: int(r.n_children_recorded), children: r.children.split('|').map(s => s.trim()) })),
-  marriages: csv('marriage_windows.csv').map(r => ({ ...r, not_before: int(r.not_before), not_after: int(r.not_after) })),
+  married: marriageRows,
+  // A window needs two spouses; one whose first marriage was a removed link goes.
+  marriages: csv('marriage_windows.csv').filter(r => new Set(personById.get(canon(r.person_id)).fam.filter(f => f.rel === 'spouse').map(f => f.id)).size > 1).map(r => ({ ...r, not_before: int(r.not_before), not_after: int(r.not_after) })),
 });
 
 // ---------------------------------------------------------------------------

@@ -78,6 +78,9 @@ export async function loadAll() {
   }
   D.disputedByPerson = groupBy(D.disputed, d => canon(d.person_id));
   D.marriageByPerson = groupBy(D.family.marriages, m => canon(m.person_id));
+  // Dated marriages, listed under both partners.
+  D.marriedByPerson = new Map();
+  for (const m of D.family.married) for (const id of [m.a, m.b]) D.marriedByPerson.set(id, [...(D.marriedByPerson.get(id) || []), m]);
   D.lossClustersByPerson = new Map();
   for (const c of D.family.lossesCemetery) for (const x of c.people) if (x.id) {
     const id = canon(x.id);

@@ -1880,6 +1880,9 @@ resolved family links make datable: 116 `widowed`, 112 `child_died`, 107
 life, which is the point - a timeline can now show a man being widowed and
 burying a child, not just dying himself.
 
+*(Since 22 Dec 2026, 28 marriages have a date: `APP_SPEC.md` §16. What follows is
+as it stood before.)*
+
 **Marriage: there are no marriage records in this project and no marriage
 dates.** The relationship is known for 248 people; when it began is not. The
 only derivable form is a window, in `data/marriage_windows.csv` (8 rows),

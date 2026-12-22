@@ -126,8 +126,9 @@ must not be used to compute or imply a count of missing individuals.
 **`confidence` is load-bearing** on the event overlay. See `APP_SPEC.md` §6.2.
 
 **Do not build features the data cannot feed** (§3.5). Family links reach only
-394 of the 2,686 people (399 of the 2,736 records) — a family view must degrade gracefully to "nothing recorded" for
-about 85% of people and must never imply that silence means no family.
+389 of the 2,686 people (399 of the 2,736 records; three wrong spouse links were
+removed on 22 Dec 2026) — a family view must degrade gracefully to "nothing recorded" for
+about 86% of people and must never imply that silence means no family.
 
 **Possibly living people (29 Oct 2026, owner's decision).** 14 people have no
 death date and a birth within the last 110 years: most likely names cut in
@@ -297,6 +298,21 @@ the figures and how they were reached.
   confirmation.
 - **Do not add "the 91".** The first-pass `missing_from_my_data.csv` lists 91
   people; 85 were already here. Its counts (91, 192, 56, 1,909) are superseded.
+
+## Marriages and removed links (22 Dec 2026, owner's decision)
+
+- **`curation/marriages.csv`**: 28 marriages the owner adopted, 9 to the day and
+  19 "about" a year. The "about" years are worked out from "number of years
+  married" in the 1900 census, good to a year either way. Never show one as an
+  exact year (`marriedWhen`, `app/src/derive.js`). A couple with no date is "not
+  found", never "not married".
+- **`curation/removed_links.csv`**: three spouse links that had reached the wrong
+  person. `data/` keeps them; the build drops them and what was derived from them.
+- Six further candidates were not adopted: Baldwin, Gill, Jackson, Landon Jones,
+  Saunders, and John F. Laycock with Mary Roberts. Do not add them.
+- The raw search files on the local branch `marriage-records` carry birth dates
+  of unrelated people who may be living. Never push that branch.
+- `APP_SPEC.md` §16 has the figures.
 
 ## Long searches and batch runs (24 Nov 2026, owner's decision)
 

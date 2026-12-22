@@ -15,5 +15,7 @@ test('the Families page renders', async (t) => {
   renderFamilies(el, await loadAll(), {});
   assert.match(el.innerHTML, /Families across generations/);
   assert.match(el.innerHTML, /The Janneys/);
+  assert.match(el.innerHTML, /Marriages with a date/);
+  assert.match(el.innerHTML, /about 1882/);
   assert.doesNotMatch(el.innerHTML, /undefined|NaN/);
 });

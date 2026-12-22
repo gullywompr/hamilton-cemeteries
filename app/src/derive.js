@@ -180,6 +180,9 @@ export function familyOf(p, byId, gen) {
 // ---------------------------------------------------------------------------
 const MON3 = MONTHS.map(m => m.slice(0, 3));
 
+/** A marriage date in words: a day, or "about 1882" where the 1900 census gives only years married. */
+export function marriedWhen(m) { return m.precision === 'day' ? fmtDate(m.date, 'day') : `about ${m.date}`; }
+
 /** "21 October 1900" / "October 1900" / "1900" / "" — never a day the source did not give. */
 export function fmtDate(str, precision, { short = false } = {}) {
   const iv = interval(str, precision);

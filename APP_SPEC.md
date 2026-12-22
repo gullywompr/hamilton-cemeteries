@@ -450,6 +450,8 @@ rows.
 
 ### 7.2 Marriage — what the data contains
 
+**Superseded in part by §16 (22 Dec 2026): 28 marriages now have a date.**
+
 **The project holds no marriage records and no marriage dates.** The spouse
 relationship is known for 248 people; the date it began is not recorded in any
 source gathered so far.
@@ -893,3 +895,34 @@ from `timeline_people.csv`, recompute `timeline_population.csv`, rerun
 `scripts/longevity_gap.py`, and delete `data/trustees_reconciliation.csv`,
 `curation/trustees_unresolved.csv` and what reads them (build sections marked
 "trustees", `app/src/record-trustees.js`). Nothing else came from it.
+
+## 16. Marriages with a date, and three links removed
+
+Added 22 Dec 2026, by the owner's decision. `curation/marriages.csv` holds 28
+marriages between people already linked as spouses: 6 from the index "Virginia,
+Marriages, 1785-1940", 3 from state marriage certificates, each to the day, and
+19 worked out from "number of years married" in the 1900 census. The last are
+good to about a year either way and are always shown as "about". The app must
+never render one as a point or an exact year, and must not read a couple
+without a date as unmarried. In three (Butler, Weadon, Howell) the match has a
+weakness, which the card states.
+
+`curation/removed_links.csv` holds three spouse links that name matching gave to
+the wrong person: Charlotte and Mary Young (both wives of Marion B. Young),
+Ethel L. and Inez Brown (Inez's husband was James L. Brown), and Howard W. Clark
+(1876-1960) and Ida Nokes Clark (her husband was Howard W. Clark Jr.). `data/`
+is unchanged; the build drops the links and three widowhoods derived from them.
+
+A remarriage window is shown only where the person still has two spouses once
+duplicates are folded and links removed. That leaves 6 of the CSV's 8: Ida
+Clark's rested on a removed link, and George Franklin Everhart's second wife was
+his first, entered twice.
+
+| on people | was | now |
+|---|---|---|
+| with at least one family link | 394 | 389 |
+| couples linked | 126 | 123 |
+| couples with both deaths dated | 113 | 110 |
+| median years between the two deaths | 14 | 13.5 |
+| families across generations | 284 | 285 |
+| family events | 335 | 332 |

@@ -3,7 +3,7 @@
 // of thing it is describing: a documented person, a measured count, or an
 // absence of record.
 
-import { aliveOn, ageAt, bounds, fmtDay, fmtDate, fmtOffset, lifeSpan, familyOf, precisionWord, interval, yearOf, n, CEMETERY_NAME, CEMETERY_LONG, fullYears, dayOf, ymd } from './derive.js';
+import { marriedWhen, aliveOn, ageAt, bounds, fmtDay, fmtDate, fmtOffset, lifeSpan, familyOf, precisionWord, interval, yearOf, n, CEMETERY_NAME, CEMETERY_LONG, fullYears, dayOf, ymd } from './derive.js';
 import { esc } from './timeline.js';
 import { plotCodes, plotWords, plotIs, trusteesTag, fromTrustees } from './plots.js';
 
@@ -272,10 +272,20 @@ export class Drawer {
     const famRows = (list, rel) => list.map(({ person, conf, basis, src }) => `<div class="fam-row"><span class="rel">${rel}</span><span><a class="who" href="#/person/${person.id}" data-person="${person.id}">${esc(person.name)}</a> <span class="muted">${esc(shortSpan(person))}</span>${conf ? `<span class="conf" title="confidence of the link">${esc(conf)}</span>` : ''}<span class="basis">${esc(basis || 'resolved link')}${src === 'census' ? '. The census gives each person’s relation to the head of the household, not to every adult in it.' : src === 'stone' ? '' : src ? `, from ${src === 'dar_text' ? 'the 1948 stone reading' : 'the relationship field'}` : ''}</span></span></div>`).join('');
     const famSection = fam.any
       ? `${famRows(fam.spouses, fam.spouses.length > 1 ? 'spouse' : 'spouse')}${famRows(fam.parents, 'parent')}${famRows(fam.children, 'child')}`
+      : p.famNote ? `<p class="small">${esc(p.famNote)}.</p>`
       : `<p class="silence">No relationship is stated on the stone, in the register or in a census household. That is silence in the sources, not evidence that this person had no family.</p>`;
     const genLink = gen ? `<p class="small"><a href="#/families?at=${gen.key}" data-view-link>The ${esc(gen.surname)} family across ${gen.ng} generations, ${gen.n} people</a> on the Families page${gen.links.some(l => l.src === 'probable') || gen.spouses.some(x => x.src === 'probable') ? ', joined in part by a guess from a shared plot and surname, which the page marks' : ''}.</p>` : '';
 
-    const lifeEvents = famEvents.map(e => `<li><span class="d">${fmtDate(e.date, e.precision)}</span><span>${esc(eventWords(e))} <a href="#/person/${e.about_person_id}" data-person="${e.about_person_id}">${esc(e.about_person_name)}</a>${e.note && !/^birth of|^death of/.test(e.note) ? ` <span class="muted">${esc(e.note)}</span>` : ''}</span></li>`).join('');
+    const MARRIED_FROM = {
+      index: 'From the index “Virginia, Marriages, 1785–1940”',
+      certificate: 'From the Virginia marriage certificate',
+      'census-1900': 'Worked out from “number of years married” in the 1900 census, so good to about a year either way',
+    };
+    const marriedItems = (D.marriedByPerson.get(p.id) || []).map(m => {
+      const [oid, oname] = m.a === p.id ? [m.b, m.b_name] : [m.a, m.a_name];
+      return { lo: interval(m.date, m.precision === 'day' ? 'day' : 'year').lo, html: `<li><span class="d">${marriedWhen(m)}</span><span>married <a href="#/person/${oid}" data-person="${oid}">${esc(oname)}</a>${m.place ? `, ${esc(m.place)}` : ''} <span class="muted">${MARRIED_FROM[m.kind]}, recorded as ${esc(m.as)}.${m.note ? ` ${esc(m.note)}.` : ''} Adopted by the project's owner on ${fmtDate(m.decided, 'day')}.</span> <a href="${esc(m.record)}" rel="noopener">The record</a>.</span></li>` };
+    });
+    const lifeEvents = famEvents.map(e => ({ lo: interval(e.date, e.precision)?.lo ?? 0, html: `<li><span class="d">${fmtDate(e.date, e.precision)}</span><span>${esc(eventWords(e))} <a href="#/person/${e.about_person_id}" data-person="${e.about_person_id}">${esc(e.about_person_name)}</a>${e.note && !/^birth of|^death of/.test(e.note) ? ` <span class="muted">${esc(e.note)}</span>` : ''}</span></li>` })).concat(marriedItems).sort((x, y) => x.lo - y.lo).map(x => x.html).join('');
     const marriageText = marriages.map(m => `<li><span class="d">${m.not_before}${m.not_after ? `–${m.not_after}` : ' or later'}</span><span>remarried, to <a href="#/person/${m.remarried_to_id}" data-person="${m.remarried_to_id}">${esc(m.remarried_to)}</a>: ${m.not_after ? 'a bounded window' : 'a lower bound only'}. <span class="muted">${esc(m.basis)}</span></span></li>`).join('');
 
     const censusRows = p.census.length ? `<table class="census-table"><thead><tr><th>Census</th><th>Occupation</th><th>Industry</th><th>Class</th><th>Match</th></tr></thead><tbody>
@@ -319,7 +329,7 @@ export class Drawer {
       ${p.vet || p.mil ? `<div class="sec"><h3>Military service, as the sources record it</h3><dl class="kv">${p.mil ? `<dt>On the stone</dt><dd>${esc(p.mil)} <span class="muted small">as inscribed, from the Balch cemetery transcription</span></dd>` : ''}${p.vet ? `<dt>Veteran flag</dt><dd>Marked as a veteran on Find a Grave's memorial listing. <span class="muted small">The listing does not say which war or branch.</span></dd>` : ''}</dl></div>` : ''}
       ${registerSec}
       <div class="sec"><h3>Family, as the sources state it</h3>${famSection}${genLink}</div>
-      ${lifeEvents || marriageText ? `<div class="sec"><h3>Life events the links make datable</h3><ul class="life-events">${lifeEvents}${marriageText}</ul></div>` : ''}
+      ${lifeEvents || marriageText ? `<div class="sec"><h3>${marriedItems.length ? 'Marriage and family events' : 'Life events the links make datable'}</h3><ul class="life-events">${lifeEvents}${marriageText}</ul></div>` : ''}
       ${clustersSec}
       ${censusRows || census1870 || census1860 ? `<div class="sec"><h3>In the census</h3>${census1860}${census1870}${censusRows}</div>` : ''}
       ${news.length ? `<div class="sec"><h3>In the newspapers</h3>${news.map(f => `<div class="finding">${esc(f.quoted_snippet)}<div class="ft">${esc(f.source)}; ${esc(f.verdict)}. ${esc(f.new_fact)}</div></div>`).join('')}</div>` : ''}
