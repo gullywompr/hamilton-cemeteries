@@ -896,7 +896,7 @@ from `timeline_people.csv`, recompute `timeline_population.csv`, rerun
 `curation/trustees_unresolved.csv` and what reads them (build sections marked
 "trustees", `app/src/record-trustees.js`). Nothing else came from it.
 
-## 16. Marriages with a date, and three links removed
+## 16. Marriages with a date, and spouse links corrected
 
 Added 22 Dec 2026, by the owner's decision. `curation/marriages.csv` holds 28
 marriages between people already linked as spouses: 6 from the index "Virginia,
@@ -913,16 +913,21 @@ Ethel L. and Inez Brown (Inez's husband was James L. Brown), and Howard W. Clark
 (1876-1960) and Ida Nokes Clark (her husband was Howard W. Clark Jr.). `data/`
 is unchanged; the build drops the links and three widowhoods derived from them.
 
+`curation/spouse_links.csv` holds the three right links, confirmed by the owner the
+same day: Mary and Charlotte Young with Marion Benjamin Young (LV2098), and Inez
+Brown with James L. Brown (LV0169). The build derives three widowhoods and one
+remarriage window (Marion Young, 1923 or later) from them.
+
 A remarriage window is shown only where the person still has two spouses once
-duplicates are folded and links removed. That leaves 6 of the CSV's 8: Ida
+duplicates are folded and links removed. That leaves 6 of the CSV's 8, and 7 with Marion Young's: Ida
 Clark's rested on a removed link, and George Franklin Everhart's second wife was
 his first, entered twice.
 
 | on people | was | now |
 |---|---|---|
-| with at least one family link | 394 | 389 |
-| couples linked | 126 | 123 |
-| couples with both deaths dated | 113 | 110 |
-| median years between the two deaths | 14 | 13.5 |
+| with at least one family link | 394 | 394 |
+| couples linked | 126 | 126 |
+| couples with both deaths dated | 113 | 113 |
+| one lived on 20 years or more; 30 or more | 36; 16 | 35; 14 |
 | families across generations | 284 | 285 |
-| family events | 335 | 332 |
+| family events | 335 | 335 |

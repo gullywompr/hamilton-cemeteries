@@ -177,9 +177,29 @@ for (const r of readCsv(join(ROOT, 'curation', 'removed_links.csv'))) {
   for (const [x, y] of [[a, b], [b, a]]) x.fam = x.fam.filter(f => !(f.rel === 'spouse' && f.id === y.id));
   if (a.fam.length + b.fam.length === before) throw new Error(`removed_links.csv: ${r.a_id}-${r.b_id} are not linked`);
   removedLinks.add([a.id, b.id].sort().join('|'));
-  // What the source does state, where the link was all that carried it.
-  if (r.a_note) a.famNote = r.a_note;
-  if (r.b_note) b.famNote = r.b_note;
+}
+// Spouse links the owner added (curation/spouse_links.csv, 22 Dec 2026): the
+// husband a source names, identified here. They count as resolved links, and
+// the widowhood and remarriage window they imply are derived below, by the
+// rules data/family_events.csv and data/marriage_windows.csv follow.
+const addedLinks = readCsv(join(ROOT, 'curation', 'spouse_links.csv')).map(r => {
+  const decided = decidedDay('spouse_links.csv', { ...r, person_id: r.a_id });
+  const a = personById.get(canon(r.a_id)), b = personById.get(canon(r.b_id));
+  if (!a || !b) throw new Error(`spouse_links.csv: unknown id in ${r.a_id}-${r.b_id}`);
+  if (a.fam.some(f => f.id === b.id)) throw new Error(`spouse_links.csv: ${a.id}-${b.id} already linked`);
+  for (const [x, y] of [[a, b], [b, a]]) x.fam.push({ rel: 'spouse', id: y.id, name: y.name, conf: 'confirmed by the owner', basis: `${r.basis}. Linked by the project's owner on ${decided}`, src: 'owner' });
+  return [a, b];
+});
+const addedEvents = [], addedWindows = [];
+for (const [a, b] of addedLinks) {
+  const [first, last] = a.dd < b.dd ? [a, b] : [b, a];
+  if (!first.dd || first.dy === last.dy) continue;
+  addedEvents.push({ person_id: last.id, person_name: last.name, date: first.dd, precision: first.dp, event: 'widowed', about_person_id: first.id, about_person_name: first.name, note: `death of spouse ${first.name}`, confidence: 'derived from a spouse link the owner added' });
+}
+for (const h of new Set(addedLinks.flat())) {
+  const sp = h.fam.filter(f => f.rel === 'spouse').map(f => personById.get(f.id)).sort((x, y) => x.dd.localeCompare(y.dd));
+  if (sp.length !== 2) continue;
+  addedWindows.push({ person_id: h.id, person_name: h.name, remarried_to_id: sp[1].id, remarried_to: sp[1].name, not_before: sp[0].dy, not_after: '', basis: `first spouse ${sp[0].name} died ${sp[0].dy}; no child date to bound the upper end` });
 }
 const isRemoved = (x, y) => removedLinks.has([canon(x), canon(y)].sort().join('|'));
 
@@ -576,14 +596,14 @@ const genFamilies = (() => {
 console.log(`  families across generations: ${genFamilies.length} (${genFamilies.reduce((n, f) => n + f.n, 0)} people; ${censusGenLinks} census, ${famLinkRows.length} owner, ${probableGenLinks} probable links)`);
 
 write('family.json', {
-  events: famEvents,
+  events: famEvents.concat(addedEvents),
   generations: genFamilies,
   losses: csv('family_losses.csv').map(r => ({ ...r, n_lost: int(r.n_lost), span_days: int(r.span_days), people: r.people.split('|').map(s => s.trim()) })),
   lossesCemetery: lossesCem,
   births: csv('family_births.csv').map(r => ({ ...r, n_children_recorded: int(r.n_children_recorded), children: r.children.split('|').map(s => s.trim()) })),
   married: marriageRows,
   // A window needs two spouses; one whose first marriage was a removed link goes.
-  marriages: csv('marriage_windows.csv').filter(r => new Set(personById.get(canon(r.person_id)).fam.filter(f => f.rel === 'spouse').map(f => f.id)).size > 1).map(r => ({ ...r, not_before: int(r.not_before), not_after: int(r.not_after) })),
+  marriages: csv('marriage_windows.csv').filter(r => new Set(personById.get(canon(r.person_id)).fam.filter(f => f.rel === 'spouse').map(f => f.id)).size > 1).concat(addedWindows).map(r => ({ ...r, not_before: int(r.not_before), not_after: int(r.not_after) })),
 });
 
 // ---------------------------------------------------------------------------

@@ -41,7 +41,7 @@ test('people: owner-confirmed duplicates counted once (curation/duplicates.csv)'
   assert.equal(count(p => p.disp), 22);
   assert.equal(count(p => p.census.length), 374);
   assert.equal(count(p => p.census.some(c => c.occ)), 212);
-  assert.equal(count(p => p.fam.length), 389); // 394 before three wrong spouse links were removed (22 Dec 2026)
+  assert.equal(count(p => p.fam.length), 394); // 22 Dec 2026: two people lost a wrong spouse link, two gained the right one
   // no folded record survives as a person, and no link points at one
   const folded = new Set(people.flatMap(p => p.aka.map(a => a.id)));
   assert.ok(people.every(p => !folded.has(p.id) && p.fam.every(f => !folded.has(f.id) && f.id !== p.id)));
@@ -231,7 +231,7 @@ test('families across generations: every tie sourced, every guess marked', () =>
   assert.ok(j.links.some(l => l.p === 'HM0095' && l.c === 'LV0567' && l.src === 'census'));
   assert.ok(j.spouses.some(s => s.a === 'LV0567' && s.b === 'LV0568' && s.src === 'stone'));
   // No tie of this view enters a person's own family links.
-  assert.equal(load('summary.json').anyFamily, 389);
+  assert.equal(load('summary.json').anyFamily, 394);
 });
 
 test('died at Hamilton, buried elsewhere: certificates, not people here', () => {
@@ -247,11 +247,11 @@ test('died at Hamilton, buried elsewhere: certificates, not people here', () => 
 
 test('family layer', () => {
   const fam = load('family.json');
-  assert.equal(fam.events.length, 332); // 336 in the CSV; one child_born is dated by a withheld birth, three widowed rest on removed links
-  assert.equal(new Set(fam.events.map(e => e.person_id)).size, 187); // 190 in the CSV; LV1021's one event is dated by a withheld birth, LV1016's and LV0167's rest on removed links
+  assert.equal(fam.events.length, 335); // 336 in the CSV; one child_born is dated by a withheld birth, three widowed rest on removed links, three follow from added ones
+  assert.equal(new Set(fam.events.map(e => e.person_id)).size, 189); // 190 in the CSV; LV1021's one event is dated by a withheld birth, LV1016's rests on a removed link, LV2098's come from added ones
   const kinds = {};
   for (const e of fam.events) kinds[e.event] = (kinds[e.event] || 0) + 1;
-  assert.deepEqual(kinds, { widowed: 113, child_died: 112, child_born: 106, died_in_childbirth: 1 });
+  assert.deepEqual(kinds, { widowed: 116, child_died: 112, child_born: 106, died_in_childbirth: 1 });
   assert.equal(fam.losses.length, 44);
   assert.equal(fam.losses.filter(l => l.n_lost >= 3).length, 4);
   assert.equal(fam.losses.filter(l => l.span_days !== null && l.span_days <= 30).length, 26);
@@ -272,9 +272,9 @@ test('family layer', () => {
   assert.equal(fam.lossesCemetery.filter(c => c.assessment.startsWith('likely DUPLICATE')).length, 6);
   // 8 in the CSV. Ida Clark's rested on a removed link; George Everhart's "second
   // wife" is his first, entered twice (LV0392, LV0708).
-  assert.equal(fam.marriages.length, 6);
+  assert.equal(fam.marriages.length, 7); // Marion B. Young's comes from the links the owner added
   assert.ok(!fam.marriages.some(m => ['PV0035', 'LV0405'].includes(m.person_id)));
-  assert.equal(fam.marriages.filter(m => m.not_after === null).length, 5);
+  assert.equal(fam.marriages.filter(m => m.not_after === null).length, 6);
   const lewis = fam.marriages.find(m => m.person_name === 'Lewis Taylor');
   assert.deepEqual([lewis.not_before, lewis.not_after], [1857, 1860]);
 });
@@ -295,8 +295,8 @@ test('marriages the owner adopted, and links the owner removed', () => {
     assert.ok(!byId.get(a).fam.some(f => f.id === b) && !byId.get(b).fam.some(f => f.id === a), `${a}-${b}`);
   }
   assert.deepEqual(byId.get('PV0035').fam.map(f => f.id), ['PV0040']);
-  // a card must not say "no relationship is stated" where the source names a husband
-  for (const id of ['LV1016', 'LV1017', 'LV0167']) assert.ok(byId.get(id).famNote && !byId.get(id).fam.length, id);
+  // the husbands the sources name, linked by the owner
+  for (const [w, h] of [['LV1016', 'LV2098'], ['LV1017', 'LV2098'], ['LV0167', 'LV0169']]) for (const [x, y] of [[w, h], [h, w]]) assert.ok(byId.get(x).fam.some(f => f.rel === 'spouse' && f.id === y), `${x}-${y}`);
 });
 
 test('quality flags', () => {
@@ -422,9 +422,9 @@ test('stones: how the 1948 survey names people, and the stones cut before the de
 
 test('stones: the one who lived on', () => {
   const { widowhood: W } = load('stones.json');
-  assert.deepEqual([W.linked, W.couples, W.missingYear, W.disputedOut, W.sameCouple], [123, 110, 10, 3, 0]);
-  assert.equal(W.median, 13.5);
-  assert.deepEqual([W.atLeast20, W.atLeast30, W.long.length], [33, 14, 14]);
+  assert.deepEqual([W.linked, W.couples, W.missingYear, W.disputedOut, W.sameCouple], [126, 113, 10, 3, 0]);
+  assert.equal(W.median, 14);
+  assert.deepEqual([W.atLeast20, W.atLeast30, W.long.length], [35, 14, 14]);
   // the Trammell / Thompson marriage was two crossed pairs of records; merged, it appears once
   assert.equal(W.long.filter(c => /Trammel|Thompson/.test(c.first.name + c.last.name)).length, 1);
   assert.equal(W.buckets.reduce((s, b) => s + b.n, 0), W.couples);

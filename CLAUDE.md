@@ -126,9 +126,8 @@ must not be used to compute or imply a count of missing individuals.
 **`confidence` is load-bearing** on the event overlay. See `APP_SPEC.md` §6.2.
 
 **Do not build features the data cannot feed** (§3.5). Family links reach only
-389 of the 2,686 people (399 of the 2,736 records; three wrong spouse links were
-removed on 22 Dec 2026) — a family view must degrade gracefully to "nothing recorded" for
-about 86% of people and must never imply that silence means no family.
+394 of the 2,686 people (399 of the 2,736 records) — a family view must degrade gracefully to "nothing recorded" for
+about 85% of people and must never imply that silence means no family.
 
 **Possibly living people (29 Oct 2026, owner's decision).** 14 people have no
 death date and a birth within the last 110 years: most likely names cut in
@@ -308,6 +307,9 @@ the figures and how they were reached.
   found", never "not married".
 - **`curation/removed_links.csv`**: three spouse links that had reached the wrong
   person. `data/` keeps them; the build drops them and what was derived from them.
+- **`curation/spouse_links.csv`**: the three right ones (Mary and Charlotte Young
+  with Marion Benjamin Young, Inez Brown with James L. Brown). They count as
+  resolved links, and the build derives their widowhoods and remarriage window.
 - Six further candidates were not adopted: Baldwin, Gill, Jackson, Landon Jones,
   Saunders, and John F. Laycock with Mary Roberts. Do not add them.
 - The raw search files on the local branch `marriage-records` carry birth dates
