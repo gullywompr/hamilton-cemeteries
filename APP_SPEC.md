@@ -930,4 +930,4 @@ his first, entered twice.
 | couples with both deaths dated | 113 | 113 |
 | one lived on 20 years or more; 30 or more | 36; 16 | 35; 14 |
 | families across generations | 284 | 285 |
-| family events | 335 | 335 |
+| family events (two entered twice through duplicate records now count once) | 335 | 333 |

@@ -247,11 +247,14 @@ test('died at Hamilton, buried elsewhere: certificates, not people here', () => 
 
 test('family layer', () => {
   const fam = load('family.json');
-  assert.equal(fam.events.length, 335); // 336 in the CSV; one child_born is dated by a withheld birth, three widowed rest on removed links, three follow from added ones
-  assert.equal(new Set(fam.events.map(e => e.person_id)).size, 189); // 190 in the CSV; LV1021's one event is dated by a withheld birth, LV1016's rests on a removed link, LV2098's come from added ones
+  assert.equal(fam.events.length, 333); // 336 in the CSV; two widowed were entered twice through duplicate records, one child_born is dated by a withheld birth, three widowed rest on removed links, three follow from added ones
+  assert.equal(new Set(fam.events.map(e => e.person_id)).size, 188); // 190 in the CSV; Elizabeth Trammell's two records are one person, LV1021's one event is dated by a withheld birth, LV1016's rests on a removed link, LV2098's come from added ones
   const kinds = {};
   for (const e of fam.events) kinds[e.event] = (kinds[e.event] || 0) + 1;
-  assert.deepEqual(kinds, { widowed: 116, child_died: 112, child_born: 106, died_in_childbirth: 1 });
+  assert.deepEqual(kinds, { widowed: 114, child_died: 112, child_born: 106, died_in_childbirth: 1 });
+  const canonId = (id) => byId.has(id) ? id : people.find(p => p.aka.some(a => a.id === id)).id;
+  const keys = fam.events.filter(e => e.event === 'widowed').map(e => `${canonId(e.person_id)}|${canonId(e.about_person_id)}`);
+  assert.equal(new Set(keys).size, keys.length, 'no one is widowed twice by one death');
   assert.equal(fam.losses.length, 44);
   assert.equal(fam.losses.filter(l => l.n_lost >= 3).length, 4);
   assert.equal(fam.losses.filter(l => l.span_days !== null && l.span_days <= 30).length, 26);

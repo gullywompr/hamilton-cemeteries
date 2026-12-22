@@ -419,7 +419,14 @@ function resolveClusterPerson(cem, text) {
   return null;
 }
 // A life event dated by a withheld birth would publish that date: dropped.
-const famEvents = csv('family_events.csv').filter(e => !(e.event === 'widowed' && isRemoved(e.person_id, e.about_person_id))).filter(e => !(e.event === 'child_born' && personById.get(canon(e.about_person_id))?.withheld));
+const famEventRows = csv('family_events.csv').filter(e => !(e.event === 'widowed' && isRemoved(e.person_id, e.about_person_id))).filter(e => !(e.event === 'child_born' && personById.get(canon(e.about_person_id))?.withheld));
+// One event entered through two copies of the same person is listed once, by
+// the row that names the kept record (George Everhart, Elizabeth Trammell).
+const famEvents = [...famEventRows.reduce((m, e) => {
+  const k = [canon(e.person_id), e.event, canon(e.about_person_id), e.date].join('|');
+  if (!m.has(k) || (FOLDED.has(m.get(k).about_person_id) && !FOLDED.has(e.about_person_id))) m.set(k, e);
+  return m;
+}, new Map()).values()];
 // A plot label at Lakeview is shared by several surnames, so dying close
 // together in one plot does not make people one family. A cluster the stones
 // call a loss is shown only for members tied to another member by a surname
