@@ -69,6 +69,13 @@ export async function loadAll() {
 
   // Family events indexed by person; disputed readings by person.
   D.famEventsByPerson = groupBy(D.family.events, e => canon(e.person_id));
+  // Families across generations, by member, each with a stable anchor for
+  // the Families page (#/families?at=gen-<first member id>).
+  D.genFamByPerson = new Map();
+  for (const f of D.family.generations || []) {
+    f.key = `gen-${f.members.map(m => m.id).sort()[0]}`;
+    for (const m of f.members) D.genFamByPerson.set(canon(m.id), f);
+  }
   D.disputedByPerson = groupBy(D.disputed, d => canon(d.person_id));
   D.marriageByPerson = groupBy(D.family.marriages, m => canon(m.person_id));
   D.lossClustersByPerson = new Map();

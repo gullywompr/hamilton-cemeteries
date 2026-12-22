@@ -196,7 +196,10 @@ test('families across generations: every tie sourced, every guess marked', () =>
   assert.equal(G.length, 284);
   assert.equal(G.reduce((s, f) => s + f.n, 0), 1120);
   const k = (src) => G.reduce((s, f) => s + f.links.filter(l => l.src === src).length + f.spouses.filter(x => x.src === src).length, 0);
-  assert.deepEqual([k('census'), k('probable')], [96, 844]);
+  // 24 Nov 2026: the owner confirmed Joseph and Josephine Janney from their
+  // shared headstone, so one guessed tie became a stated one.
+  assert.deepEqual([k('census'), k('stone'), k('probable')], [96, 1, 843]);
+  assert.ok(!G.find(f => f.members.some(m => m.id === 'LV0568')).members.find(m => m.id === 'LV0568').unconfirmed);
   const seen = new Set();
   for (const f of G) {
     assert.ok(f.ng >= 2 && f.links.length >= 1);
@@ -225,7 +228,7 @@ test('families across generations: every tie sourced, every guess marked', () =>
   const j = G.find(f => f.members.some(m => m.id === 'LV0567'));
   assert.ok(j.members.some(m => m.id === 'HM0095'));
   assert.ok(j.links.some(l => l.p === 'HM0095' && l.c === 'LV0567' && l.src === 'census'));
-  assert.equal(j.members.find(m => m.id === 'LV0568').unconfirmed, true);
+  assert.ok(j.spouses.some(s => s.a === 'LV0567' && s.b === 'LV0568' && s.src === 'stone'));
   // No tie of this view enters a person's own family links.
   assert.equal(load('summary.json').anyFamily, 394);
 });

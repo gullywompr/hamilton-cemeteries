@@ -125,6 +125,7 @@ img, canvas, svg { display: block; max-width: 100%; }
 .q-head { border-top: 1px solid var(--rule); margin-top: 4px; padding-top: 8px; }
 .q-other .q-name { color: var(--ink-2); font-style: italic; }
 .era-list li.found { background: var(--stone-3); outline: 6px solid var(--stone-3); }
+.card.found { outline: 2px solid var(--stone); outline-offset: 3px; }
 
 /* ---------- buttons, chips, tags ---------- */
 .btn {
